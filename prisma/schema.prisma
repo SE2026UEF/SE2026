@@ -17,6 +17,7 @@ model Player {
   xpHistory XpSnapshot[]
   heistHistory HeistSnapshot[]
   warStarsHistory WarStarsSnapshot[]
+  donationSeasons DonationSeason[]
   leagueResults LeagueSeasonResult[]
 
   @@map("players")
@@ -47,6 +48,25 @@ model WarStarsSnapshot {
 
   @@index([playerTag, recordedAt])
   @@map("war_stars_snapshots")
+}
+
+/// Kausikohtaiset joukkolahjoitukset: yksi rivi per pelaaja per kuukausikausi.
+/// API:n donations/donationsReceived nollautuvat kauden vaihtuessa, joten rivin
+/// arvot ovat kauden suurimmat nähdyt laskurit (= kauden loppusumma viimeisellä
+/// haulla). Kausi = Gold Pass -kausi (kuun 1. päivä 08:00 UTC – seuraavan kuun 1.).
+model DonationSeason {
+  playerTag   String   @db.VarChar(15)
+  /// Kauden alkukuukausi, esim. "2026-11".
+  season      String   @db.VarChar(7)
+  seasonStart DateTime
+  seasonEnd   DateTime
+  donated     Int
+  received    Int
+  updatedAt   DateTime @updatedAt
+  player      Player   @relation(fields: [playerTag], references: [tag], onDelete: Cascade)
+
+  @@id([playerTag, season])
+  @@map("donation_seasons")
 }
 
 /// Ranked-liigatasot CoC API:n /leaguetiers-päätepisteestä. Id:t ovat

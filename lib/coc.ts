@@ -335,6 +335,59 @@ export async function getClan(tag: string): Promise<Clan> {
   };
 }
 
+/** Kuukausikausi, jonka mukaan lahjoituslaskurit nollautuvat. */
+export type Season = {
+  /** Alkukuukausi, esim. "2026-11". */
+  season: string;
+  start: Date;
+  end: Date;
+};
+
+/** "20261101T080000.000Z" (CoC API:n aikamuoto) -> Date */
+function parseCocTime(value: string): Date {
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/.exec(value);
+  if (!m) throw new Error(`Tuntematon aikamuoto: ${value}`);
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+}
+
+const seasonLabel = (start: Date) =>
+  `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}`;
+
+/** Varakeino: kausi vaihtuu kuun 1. päivänä klo 08:00 UTC, kuten Gold Pass. */
+export function calendarSeason(now: Date): Season {
+  const year = now.getUTCFullYear();
+  let month = now.getUTCMonth();
+  if (now < new Date(Date.UTC(year, month, 1, 8))) month -= 1;
+  const start = new Date(Date.UTC(year, month, 1, 8));
+  const end = new Date(Date.UTC(year, month + 1, 1, 8));
+  return { season: seasonLabel(start), start, end };
+}
+
+// Kausi vaihtuu kerran kuussa, joten API:a kysytään vasta, kun muistissa oleva kausi päättyy.
+let seasonCache: Season | null = null;
+
+/**
+ * Nykyinen kuukausikausi CoC API:n Gold Pass -kaudesta (/goldpass/seasons/current).
+ * Ei heitä virhettä: jos haku epäonnistuu tai vastaus ei kata nykyhetkeä
+ * (esim. heti kauden vaihtuessa), kausi lasketaan kalenterista.
+ */
+export async function getCurrentSeason(now = new Date()): Promise<Season> {
+  if (seasonCache && now >= seasonCache.start && now < seasonCache.end) return seasonCache;
+
+  try {
+    const body = await cocFetch("/goldpass/seasons/current");
+    const start = parseCocTime(body.startTime);
+    const end = parseCocTime(body.endTime);
+    if (now >= start && now < end) {
+      seasonCache = { season: seasonLabel(start), start, end };
+      return seasonCache;
+    }
+  } catch (err) {
+    console.error("Gold Pass -kauden haku epäonnistui, käytetään kalenteria:", err);
+  }
+  return calendarSeason(now);
+}
+
 /** Saavutuksen laskurin arvo nimen perusteella (null, jos saavutusta ei löydy). */
 function achievementValue(
   achievements: { name: string; value: number; village: string }[] | undefined,

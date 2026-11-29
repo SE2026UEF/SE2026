@@ -1,14 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
-import { getLeagueTiers, type ApiLeagueSeason, type Village } from "@/lib/coc";
+import { getLeagueTiers, type ApiLeagueSeason, type Season, type Village } from "@/lib/coc";
 
 /**
- * Tallentaa kylän, XP-tason, sotatähdet ja ryöstetyn Dark Elixirin määrän. Uusi
- * tilannekuvarivi syntyy vain, jos arvo on muuttunut viimeisimmästä
- * tallennuksesta, jotta jokainen haku ei luo identtistä riviä.
- * Player.updatedAt kertoo silti, milloin kylä nähtiin viimeksi.
+ * Tallentaa kylän, XP-tason, sotatähdet, ryöstetyn Dark Elixirin määrän ja
+ * kuluvan kauden lahjoitukset. Uusi tilannekuvarivi syntyy vain, jos arvo on
+ * muuttunut viimeisimmästä tallennuksesta, jotta jokainen haku ei luo
+ * identtistä riviä. Player.updatedAt kertoo silti, milloin kylä nähtiin viimeksi.
+ * `season` = kuluva kuukausikausi (getCurrentSeason).
  */
-export async function saveVillage(village: Village) {
+export async function saveVillage(village: Village, season: Season) {
   const tag = village.tag.replace(/^#/, "");
 
   // Serializable estää sen, että kaksi samanaikaista hakua näkisivät saman
@@ -47,6 +48,8 @@ export async function saveVillage(village: Village) {
               });
             }
           }
+
+          await saveDonationSeason(tx, tag, village, season);
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
@@ -62,6 +65,51 @@ export async function saveVillage(village: Village) {
 
 const MAX_ATTEMPTS = 5;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Kauden lahjoitukset: yksi rivi per (pelaaja, kausi). Laskurit kasvavat kauden
+ * aikana, joten arvo päivitetään vain, jos API:n luku on suurempi kuin tallennettu.
+ * Uusi kausi = uusi avain = uusi rivi; edellisen kauden rivi jää loppusummiinsa.
+ */
+async function saveDonationSeason(
+  tx: Prisma.TransactionClient,
+  tag: string,
+  village: Village,
+  season: Season,
+) {
+  const key = { playerTag_season: { playerTag: tag, season: season.season } };
+  const existing = await tx.donationSeason.findUnique({ where: key });
+
+  if (!existing) {
+    await tx.donationSeason.create({
+      data: {
+        playerTag: tag,
+        season: season.season,
+        seasonStart: season.start,
+        seasonEnd: season.end,
+        donated: village.donations,
+        received: village.donationsReceived,
+      },
+    });
+    return;
+  }
+
+  // Laskurin pieneneminen kesken kauden tarkoittaa, että se nollautui muulloin
+  // kuin kuun vaihteessa, eli kausioletus (Gold Pass -kausi) on väärä.
+  if (village.donations < existing.donated || village.donationsReceived < existing.received) {
+    console.warn(
+      `Lahjoituslaskuri pieneni kesken kauden ${season.season} (#${tag}): ` +
+        `${existing.donated}/${existing.received} -> ${village.donations}/${village.donationsReceived}. ` +
+        "Tarkista, milloin laskuri nollautuu.",
+    );
+  }
+
+  const donated = Math.max(existing.donated, village.donations);
+  const received = Math.max(existing.received, village.donationsReceived);
+  if (donated !== existing.donated || received !== existing.received) {
+    await tx.donationSeason.update({ where: key, data: { donated, received } });
+  }
+}
 
 /**
  * Tallentaa viikkoturnausten tulokset. Valmiin viikon tulos ei enää muutu,
