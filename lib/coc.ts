@@ -26,6 +26,15 @@ export type HeroEquipment = {
   maxLevel: number;
 };
 
+export type Achievement = {
+  name: string;
+  stars: number;
+  value: number;
+  target: number;
+  info: string;
+  village: "home" | "builderBase";
+};
+
 /** Frontille palautettava, karsittu näkymä kylän tiedoista. */
 export type Village = {
   tag: string;
@@ -64,6 +73,7 @@ export type Village = {
     maxLevel: number;
     equipment: HeroEquipment[];
   }[];
+  achievements: Achievement[];
 };
 
 /** Frontille palautettava, karsittu näkymä klaanin tiedoista. */
@@ -241,6 +251,25 @@ export async function getVillage(tag: string): Promise<Village> {
               level: e.level,
               maxLevel: e.maxLevel,
             })),
+        }),
+      ),
+    achievements: (body.achievements ?? [])
+      .filter((a: { village: string }) => a.village === "home")
+      .map(
+        (a: {
+          name: string;
+          stars?: number;
+          value?: number;
+          target?: number;
+          info?: string;
+          village: "home";
+        }) => ({
+          name: a.name,
+          stars: a.stars ?? 0,
+          value: a.value ?? 0,
+          target: a.target ?? 0,
+          info: a.info ?? "",
+          village: "home",
         }),
       ),
   };
