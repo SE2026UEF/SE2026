@@ -5,6 +5,28 @@ export const LEAGUE_TIER_BASE_ID = 105000000;
 /** Legend League III:n id. Tätä suuremmat id:t ovat Legend-liigoja. */
 export const LEGEND_TIER_MIN_ID = 105000034;
 
+const SUPER_TROOP_NAMES = new Set([
+  "Super Barbarian",
+  "Super Archer",
+  "Super Wall Breaker",
+  "Super Giant",
+  "Sneaky Goblin",
+  "Super Miner",
+  "Rocket Balloon",
+  "Super Valkyrie",
+  "Super Witch",
+  "Super Bowler",
+  "Super Dragon",
+  "Super Wizard",
+  "Super Minion",
+  "Super Hog Rider",
+  "Super Yeti",
+]);
+
+export function isSuperTroopName(name: string): boolean {
+  return name.startsWith("Super ") || SUPER_TROOP_NAMES.has(name);
+}
+
 export type ImageUrls = {
   small?: string;
   tiny?: string;
@@ -21,6 +43,12 @@ export type PlayerLabel = {
 export type WarPreference = "in" | "out";
 
 export type HeroEquipment = {
+  name: string;
+  level: number;
+  maxLevel: number;
+};
+
+export type UnitItem = {
   name: string;
   level: number;
   maxLevel: number;
@@ -73,6 +101,9 @@ export type Village = {
     maxLevel: number;
     equipment: HeroEquipment[];
   }[];
+  troops: UnitItem[];
+  spells: UnitItem[];
+  heroEquipment: HeroEquipment[];
   achievements: Achievement[];
 };
 
@@ -168,7 +199,6 @@ async function cocFetch(path: string) {
     cache: "no-store",
   });
 
-  // Virhevastaus voi olla myös ei-JSONia (esim. huoltokatko), joten parsitaan varoen.
   const body = await res.json().catch(() => null);
 
   if (!res.ok || !body) {
@@ -182,6 +212,38 @@ async function cocFetch(path: string) {
 }
 
 const playerPath = (tag: string) => `/players/${encodeURIComponent(`#${tag}`)}`;
+
+export type UnitCategory = "heroes" | "troops" | "spells" | "equipment";
+
+const UNIT_IMAGE_OVERRIDES: Record<string, string> = {};
+
+function formatWordsWithUnderscores(name: string): string {
+  return name
+    .trim()
+    .replaceAll(".", "")
+    .split(/\s+/)
+    .map((part) => (part.length > 0 ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join("_");
+}
+
+export function getUnitImageUrl(name: string, category?: UnitCategory): string {
+  if (UNIT_IMAGE_OVERRIDES[name]) {
+    return UNIT_IMAGE_OVERRIDES[name];
+  }
+
+  const formattedName = formatWordsWithUnderscores(name);
+
+  switch (category) {
+    case "heroes":
+      return `/images/units/Icon_HV_Hero_${formattedName}.png`;
+    case "troops":
+      return `/images/units/Icon_HV_${formattedName}.png`;
+    case "spells":
+      return `/images/units/Icon_HV_Spell_${formattedName}.png`;
+    default:
+      return `/images/units/${formattedName}.png`;
+  }
+}
 
 export async function getVillage(tag: string): Promise<Village> {
   const body = await cocFetch(playerPath(tag));
@@ -205,7 +267,6 @@ export async function getVillage(tag: string): Promise<Village> {
     leagueIconUrls: body.leagueTier?.iconUrls ?? body.league?.iconUrls ?? null,
     leagueTierId,
     isLegend: leagueTierId !== null && leagueTierId >= LEGEND_TIER_MIN_ID,
-    // Reitti tarkentaa tämän historian perusteella (ks. app/api/player/[tag]/route.ts).
     bestLeague: body.leagueTier?.name ?? null,
     warPreference:
       body.warPreference === "in" || body.warPreference === "out"
@@ -253,6 +314,30 @@ export async function getVillage(tag: string): Promise<Village> {
             })),
         }),
       ),
+    troops: (body.troops ?? [])
+      .filter(
+        (t: { name: string; village?: string; superTroopIsActive?: boolean }) =>
+          t.village === "home" && !t.superTroopIsActive && !isSuperTroopName(t.name),
+      )
+      .map((t: { name: string; level: number; maxLevel: number }) => ({
+        name: t.name,
+        level: t.level,
+        maxLevel: t.maxLevel,
+      })),
+    spells: (body.spells ?? [])
+      .filter((s: { village?: string }) => !s.village || s.village === "home")
+      .map((s: { name: string; level: number; maxLevel: number }) => ({
+        name: s.name,
+        level: s.level,
+        maxLevel: s.maxLevel,
+      })),
+    heroEquipment: (body.heroEquipment ?? [])
+      .filter((e: { village?: string }) => !e.village || e.village === "home")
+      .map((e: { name: string; level: number; maxLevel: number }) => ({
+        name: e.name,
+        level: e.level,
+        maxLevel: e.maxLevel,
+      })),
     achievements: (body.achievements ?? [])
       .filter((a: { village: string }) => a.village === "home")
       .map(
@@ -335,60 +420,6 @@ export async function getClan(tag: string): Promise<Clan> {
   };
 }
 
-/** Kuukausikausi, jonka mukaan lahjoituslaskurit nollautuvat. */
-export type Season = {
-  /** Alkukuukausi, esim. "2026-11". */
-  season: string;
-  start: Date;
-  end: Date;
-};
-
-/** "20261101T080000.000Z" (CoC API:n aikamuoto) -> Date */
-function parseCocTime(value: string): Date {
-  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/.exec(value);
-  if (!m) throw new Error(`Tuntematon aikamuoto: ${value}`);
-  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
-}
-
-const seasonLabel = (start: Date) =>
-  `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}`;
-
-/** Varakeino: kausi vaihtuu kuun 1. päivänä klo 08:00 UTC, kuten Gold Pass. */
-export function calendarSeason(now: Date): Season {
-  const year = now.getUTCFullYear();
-  let month = now.getUTCMonth();
-  if (now < new Date(Date.UTC(year, month, 1, 8))) month -= 1;
-  const start = new Date(Date.UTC(year, month, 1, 8));
-  const end = new Date(Date.UTC(year, month + 1, 1, 8));
-  return { season: seasonLabel(start), start, end };
-}
-
-// Kausi vaihtuu kerran kuussa, joten API:a kysytään vasta, kun muistissa oleva kausi päättyy.
-let seasonCache: Season | null = null;
-
-/**
- * Nykyinen kuukausikausi CoC API:n Gold Pass -kaudesta (/goldpass/seasons/current).
- * Ei heitä virhettä: jos haku epäonnistuu tai vastaus ei kata nykyhetkeä
- * (esim. heti kauden vaihtuessa), kausi lasketaan kalenterista.
- */
-export async function getCurrentSeason(now = new Date()): Promise<Season> {
-  if (seasonCache && now >= seasonCache.start && now < seasonCache.end) return seasonCache;
-
-  try {
-    const body = await cocFetch("/goldpass/seasons/current");
-    const start = parseCocTime(body.startTime);
-    const end = parseCocTime(body.endTime);
-    if (now >= start && now < end) {
-      seasonCache = { season: seasonLabel(start), start, end };
-      return seasonCache;
-    }
-  } catch (err) {
-    console.error("Gold Pass -kauden haku epäonnistui, käytetään kalenteria:", err);
-  }
-  return calendarSeason(now);
-}
-
-/** Saavutuksen laskurin arvo nimen perusteella (null, jos saavutusta ei löydy). */
 function achievementValue(
   achievements: { name: string; value: number; village: string }[] | undefined,
   name: string,
@@ -396,13 +427,11 @@ function achievementValue(
   return achievements?.find((a) => a.name === name && a.village === "home")?.value ?? null;
 }
 
-/** Viimeisimmät viikkoturnausten tulokset (API palauttaa vain muutaman viikon). */
 export async function getLeagueHistory(tag: string): Promise<ApiLeagueSeason[]> {
   const body = await cocFetch(`${playerPath(tag)}/leaguehistory`);
   return body.items ?? [];
 }
 
-// Liigatasot muuttuvat harvoin, joten ne haetaan kerran prosessia kohden.
 let tierCache: Promise<ApiLeagueTier[]> | null = null;
 
 export function getLeagueTiers(): Promise<ApiLeagueTier[]> {
@@ -417,7 +446,7 @@ export function getLeagueTiers(): Promise<ApiLeagueTier[]> {
       ),
     )
     .catch((err) => {
-      tierCache = null; // epäonnistunutta hakua ei jätetä välimuistiin
+      tierCache = null;
       throw err;
     });
   return tierCache;

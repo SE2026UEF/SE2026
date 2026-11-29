@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Village } from "@/lib/coc";
+import { getUnitImageUrl, isSuperTroopName, type Village } from "@/lib/coc";
+import CategoryHoverCards from "./components/CategoryHoverCards";
 import PlayerAchievements from "./components/PlayerAchievements";
-import PlayerHeroes from "./components/PlayerHeroes";
 import PlayerHistory from "./components/PlayerHistory";
 import PlayerProfileCard from "./components/PlayerProfileCard";
 import type {
@@ -146,7 +146,57 @@ export default function Home() {
         {village && (
           <>
             <PlayerProfileCard village={village} />
-            <PlayerHeroes heroes={village.heroes} />
+
+            <CategoryHoverCards
+              townHallLevel={village.townHallLevel}
+              categories={[
+                {
+                  id: "heroes",
+                  label: "Sankarit",
+                  barColorClass: "bg-amber-500",
+                  textColorClass: "text-amber-400",
+                  items: village.heroes.map((h) => ({
+                    name: h.name,
+                    level: h.level,
+                    maxLevel: h.maxLevel,
+                    imageUrl: getUnitImageUrl(h.name, "heroes"),
+                    equipment: h.equipment,
+                  })),
+                },
+                {
+                  id: "troops",
+                  label: "Joukot",
+                  barColorClass: "bg-sky-500",
+                  textColorClass: "text-sky-400",
+                  items: village.troops
+                    .filter((t) => !isSuperTroopName(t.name))
+                    .map((t) => ({
+                      ...t,
+                      imageUrl: getUnitImageUrl(t.name, "troops"),
+                    })),
+                },
+                {
+                  id: "spells",
+                  label: "Loitsut",
+                  barColorClass: "bg-purple-500",
+                  textColorClass: "text-purple-400",
+                  items: village.spells.map((s) => ({
+                    ...s,
+                    imageUrl: getUnitImageUrl(s.name, "spells"),
+                  })),
+                },
+                {
+                  id: "equipment",
+                  label: "Varusteet",
+                  barColorClass: "bg-emerald-500",
+                  textColorClass: "text-emerald-400",
+                  items: village.heroEquipment.map((e) => ({
+                    ...e,
+                    imageUrl: getUnitImageUrl(e.name, "equipment"),
+                  })),
+                },
+              ]}
+            />
             <PlayerHistory
               xpHistory={xpHistory}
               heistHistory={heistHistory}
@@ -154,9 +204,7 @@ export default function Home() {
               leagueHistory={leagueHistory}
               historyError={historyError}
             />
-
             <PlayerAchievements achievements={village.achievements} />
-
           </>
         )}
       </div>
