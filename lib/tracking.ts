@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
-import { getLeagueTiers, type ApiLeagueSeason, type Season, type Village } from "@/lib/coc";
+import {
+  calendarSeason,
+  getLeagueTiers,
+  type ApiLeagueSeason,
+  type Season,
+  type Village,
+} from "@/lib/coc";
 
 /**
  * Tallentaa kylän, XP-tason, sotatähdet, ryöstetyn Dark Elixirin määrän ja
@@ -66,10 +72,21 @@ export async function saveVillage(village: Village, season: Season) {
 const MAX_ATTEMPTS = 5;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Kuinka kauan kauden alusta laskurin nollautuminen tulkitaan myöhästyneeksi kauden vaihdoksi. */
+const RESET_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
+
 /**
- * Kauden lahjoitukset: yksi rivi per (pelaaja, kausi). Laskurit kasvavat kauden
- * aikana, joten arvo päivitetään vain, jos API:n luku on suurempi kuin tallennettu.
- * Uusi kausi = uusi avain = uusi rivi; edellisen kauden rivi jää loppusummiinsa.
+ * Kauden lahjoitukset: yksi rivi per (pelaaja, kausi). `donated`/`received` ovat
+ * kauden kokonaissummat = offset + API:n nykyinen laskuri. Laskuri kasvaa kauden
+ * aikana; jos se pienenee, se on nollautunut, ja syitä on kaksi:
+ *
+ * 1. Myöhästynyt kauden vaihto: API antoi uuden kauden alussa vielä edellisen
+ *    kauden lukuja (välimuisti tai nollaus hieman Gold Pass -kauden jälkeen).
+ *    Tunnistetaan siitä, että nollaus tapahtuu kauden alussa (RESET_GRACE_MS) ja
+ *    nollausta edeltäneet luvut ovat edellisen kauden laskurin jatkoa (vähintään
+ *    edellisen kauden tallennetut luvut). Luvut siirretään edelliselle kaudelle.
+ * 2. Muu nollaus kesken kauden, esim. klaanin vaihto: nollausta edeltäneet luvut
+ *    lisätään offsetiin, jolloin kauden summa säilyy ja jatkaa kasvuaan.
  */
 async function saveDonationSeason(
   tx: Prisma.TransactionClient,
@@ -79,6 +96,8 @@ async function saveDonationSeason(
 ) {
   const key = { playerTag_season: { playerTag: tag, season: season.season } };
   const existing = await tx.donationSeason.findUnique({ where: key });
+  const counterDonated = village.donations;
+  const counterReceived = village.donationsReceived;
 
   if (!existing) {
     await tx.donationSeason.create({
@@ -87,27 +106,102 @@ async function saveDonationSeason(
         season: season.season,
         seasonStart: season.start,
         seasonEnd: season.end,
-        donated: village.donations,
-        received: village.donationsReceived,
+        donated: counterDonated,
+        received: counterReceived,
       },
     });
     return;
   }
 
-  // Laskurin pieneneminen kesken kauden tarkoittaa, että se nollautui muulloin
-  // kuin kuun vaihteessa, eli kausioletus (Gold Pass -kausi) on väärä.
-  if (village.donations < existing.donated || village.donationsReceived < existing.received) {
-    console.warn(
-      `Lahjoituslaskuri pieneni kesken kauden ${season.season} (#${tag}): ` +
-        `${existing.donated}/${existing.received} -> ${village.donations}/${village.donationsReceived}. ` +
-        "Tarkista, milloin laskuri nollautuu.",
-    );
+  // Laskurin arvot edellisellä tallennuskerralla.
+  const lastDonated = existing.donated - existing.donatedOffset;
+  const lastReceived = existing.received - existing.receivedOffset;
+  if (counterDonated === lastDonated && counterReceived === lastReceived) return;
+
+  let donatedOffset = existing.donatedOffset;
+  let receivedOffset = existing.receivedOffset;
+
+  // Nollaus nollaa molemmat laskurit, mutta toinen voi ehtiä kasvaa ohi vanhan
+  // arvonsa ennen seuraavaa hakua. Siksi yksikin pienentynyt laskuri = nollaus.
+  if (counterDonated < lastDonated || counterReceived < lastReceived) {
+    if (await isLateSeasonChange(tx, tag, season, existing, lastDonated, lastReceived)) {
+      await carryToPreviousSeason(tx, tag, season, lastDonated, lastReceived);
+      donatedOffset = 0;
+      receivedOffset = 0;
+    } else {
+      donatedOffset += lastDonated;
+      receivedOffset += lastReceived;
+    }
   }
 
-  const donated = Math.max(existing.donated, village.donations);
-  const received = Math.max(existing.received, village.donationsReceived);
-  if (donated !== existing.donated || received !== existing.received) {
-    await tx.donationSeason.update({ where: key, data: { donated, received } });
+  await tx.donationSeason.update({
+    where: key,
+    data: {
+      donated: donatedOffset + counterDonated,
+      received: receivedOffset + counterReceived,
+      donatedOffset,
+      receivedOffset,
+    },
+  });
+}
+
+/** Onko nollaus myöhästynyt kauden vaihto (eikä esim. klaanin vaihto)? Ks. saveDonationSeason. */
+async function isLateSeasonChange(
+  tx: Prisma.TransactionClient,
+  tag: string,
+  season: Season,
+  existing: { donatedOffset: number; receivedOffset: number },
+  lastDonated: number,
+  lastReceived: number,
+): Promise<boolean> {
+  if (Date.now() - season.start.getTime() >= RESET_GRACE_MS) return false;
+  // Jos kaudella on jo ollut nollaus, rivin luvut ovat varmasti tämän kauden.
+  if (existing.donatedOffset !== 0 || existing.receivedOffset !== 0) return false;
+
+  const prev = calendarSeason(new Date(season.start.getTime() - 1));
+  const prevRow = await tx.donationSeason.findUnique({
+    where: { playerTag_season: { playerTag: tag, season: prev.season } },
+  });
+  // Ilman edellisen kauden riviä vertailukohtaa ei ole: kauden alussa nollaus
+  // on todennäköisemmin myöhästynyt kauden vaihto.
+  if (!prevRow) return true;
+  return lastDonated >= prevRow.donated && lastReceived >= prevRow.received;
+}
+
+/**
+ * Nollautumista edeltäneet luvut kuuluvat edelliselle kaudelle: päivitetään ne
+ * sinne (vain suurempaan suuntaan) tai luodaan rivi, jos edellistä kautta ei ole.
+ */
+async function carryToPreviousSeason(
+  tx: Prisma.TransactionClient,
+  tag: string,
+  season: Season,
+  donated: number,
+  received: number,
+) {
+  const prev = calendarSeason(new Date(season.start.getTime() - 1));
+  const key = { playerTag_season: { playerTag: tag, season: prev.season } };
+  const existing = await tx.donationSeason.findUnique({ where: key });
+
+  if (!existing) {
+    await tx.donationSeason.create({
+      data: {
+        playerTag: tag,
+        season: prev.season,
+        seasonStart: prev.start,
+        seasonEnd: prev.end,
+        donated,
+        received,
+      },
+    });
+  } else if (donated > existing.donated || received > existing.received) {
+    await tx.donationSeason.update({
+      where: key,
+      data: {
+        donated: Math.max(existing.donated, donated),
+        received: Math.max(existing.received, received),
+      },
+    });
   }
 }
 

@@ -74,8 +74,8 @@ const WAR_STARS_HISTORY: [number, number][] = [
 ];
 
 // [lahjoitettu, vastaanotettu] 12 edelliselle täydelle kaudelle, vanhimmasta
-// uusimpaan. Kuluvaa kautta ei seedata, jotta seuraava haku tallentaa sen oikeat
-// luvut (tallennus päivittää vain suurempaan suuntaan).
+// uusimpaan. Kuluvaa kautta ei seedata: jos seed-luku olisi oikeaa suurempi,
+// seuraava haku tulkitsisi sen laskurin nollautumiseksi.
 const DONATION_HISTORY: [number, number][] = [
   [1840, 310],
   [2210, 455],
