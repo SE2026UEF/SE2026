@@ -27,7 +27,7 @@ export default function PlayerProfileCard({ village }: Props) {
   return (
     <section
       aria-label={`Pelaajan ${village.name} tiedot`}
-      className="overflow-hidden rounded-xl border border-slate-700 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 shadow-2xl shadow-black/30"
+      className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 shadow-2xl shadow-black/30"
     >
       <div className="space-y-6 p-5 sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">

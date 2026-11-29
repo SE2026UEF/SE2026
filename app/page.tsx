@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Village } from "@/lib/coc";
+import PlayerAchievements from "./components/PlayerAchievements";
+import PlayerHeroes from "./components/PlayerHeroes";
 import PlayerHistory from "./components/PlayerHistory";
 import PlayerProfileCard from "./components/PlayerProfileCard";
 import type {
@@ -20,6 +22,7 @@ export default function Home() {
   const [heistHistory, setHeistHistory] = useState<HeistPoint[] | null>(null);
   const [warStarsHistory, setWarStarsHistory] = useState<WarStarsPoint[] | null>(null);
   const [leagueHistory, setLeagueHistory] = useState<LeagueHistory | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -34,6 +37,7 @@ export default function Home() {
     setHeistHistory(null);
     setWarStarsHistory(null);
     setLeagueHistory(null);
+    setHistoryError(null);
     try {
       const base = `/api/player/${encodeURIComponent(cleaned)}`;
       const res = await fetch(base);
@@ -50,12 +54,31 @@ export default function Home() {
         fetch(`${base}/war-stars-history`),
         fetch(`${base}/league-history`),
       ]);
-      if (xpRes.ok) setXpHistory((await xpRes.json()).history);
-      if (heistRes.ok) setHeistHistory((await heistRes.json()).history);
-      if (warStarsRes.ok) setWarStarsHistory((await warStarsRes.json()).history);
-      if (leagueRes.ok) setLeagueHistory(await leagueRes.json());
+      const [xpData, heistData, warStarsData, leagueData] = await Promise.all([
+        xpRes.json(),
+        heistRes.json(),
+        warStarsRes.json(),
+        leagueRes.json(),
+      ]);
+      setXpHistory(xpRes.ok ? xpData.history : null);
+      setHeistHistory(heistRes.ok ? heistData.history : null);
+      setWarStarsHistory(warStarsRes.ok ? warStarsData.history : null);
+      setLeagueHistory(leagueRes.ok ? leagueData : null);
+
+      const failedHistoryRequests = [
+        !xpRes.ok ? `XP (${xpRes.status})` : null,
+        !heistRes.ok ? `Dark Elixir (${heistRes.status})` : null,
+        !warStarsRes.ok ? `sotatähdet (${warStarsRes.status})` : null,
+        !leagueRes.ok ? `liiga (${leagueRes.status})` : null,
+      ].filter((message): message is string => Boolean(message));
+      setHistoryError(
+        failedHistoryRequests.length > 0
+          ? `Historioiden lataus epäonnistui: ${failedHistoryRequests.join(", ")}. Tarkista tietokantayhteys.`
+          : null,
+      );
     } catch {
       setError("Palvelimeen ei saatu yhteyttä");
+      setHistoryError("Historioiden lataus epäonnistui.");
     } finally {
       setLoading(false);
     }
@@ -78,7 +101,7 @@ export default function Home() {
       <div className="mx-auto max-w-7xl">
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-xl font-black tracking-tight text-white sm:text-2xl">
-            Clash of Clans <span className="text-sky-400">Tracker</span>
+            Clash of Clans <span className="text-amber-500">Tracker</span>
           </h1>
 
           <form
@@ -98,7 +121,7 @@ export default function Home() {
             <button
               type="submit"
               disabled={loading}
-              className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-sky-400 disabled:cursor-wait disabled:opacity-60"
+              className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
             >
               {loading ? "Haetaan…" : "Hae"}
             </button>
@@ -123,13 +146,17 @@ export default function Home() {
         {village && (
           <>
             <PlayerProfileCard village={village} />
+            <PlayerHeroes heroes={village.heroes} />
             <PlayerHistory
-              village={village}
               xpHistory={xpHistory}
               heistHistory={heistHistory}
               warStarsHistory={warStarsHistory}
               leagueHistory={leagueHistory}
+              historyError={historyError}
             />
+
+            <PlayerAchievements achievements={village.achievements} />
+
           </>
         )}
       </div>
