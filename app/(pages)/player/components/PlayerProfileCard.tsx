@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { Village } from "@/lib/coc";
 
 type Props = {
@@ -122,13 +123,22 @@ export default function PlayerProfileCard({ village }: Props) {
               <p className="text-xs font-medium text-slate-400">
               {village.clan ? `Clan (Level ${village.clan.level})` : "Clan"}
               </p>
-              <p className="truncate text-lg font-bold text-white">
-                {village.clan?.name ?? "No clan"}
-              </p>
               {village.clan && (
-                <p className="truncate text-sm text-amber-300">
-                  {formatRole(village.role) ?? "Member"} ({village.clan.tag})
-                </p>
+                <Link
+                  href={`/clan?tag=${encodeURIComponent(village.clan.tag)}`}
+                  aria-label={`View clan ${village.clan.name}`}
+                  className="group block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                >
+                  <p className="truncate text-lg font-bold text-white group-hover:text-amber-300">
+                    {village.clan.name}
+                  </p>
+                  <p className="truncate text-sm text-amber-300">
+                    {formatRole(village.role) ?? "Member"} ({village.clan.tag})
+                  </p>
+                </Link>
+              )}
+              {!village.clan && (
+                <p className="truncate text-lg font-bold text-white">No clan</p>
               )}
             </div>
           </div>

@@ -1,40 +1,81 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Clan } from "@/lib/coc";
+import ClanOverview from "./components/ClanOverview";
 import ViewSwitcher from "../ViewSwitcher";
 
 export default function ClanPage() {
-  const [tag, setTag] = useState("");
   const [clan, setClan] = useState<Clan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const tagInputRef = useRef<HTMLInputElement>(null);
 
-  async function fetchClan(input: string) {
+  const requestClan = useCallback(async (input: string) => {
     const cleaned = input.trim().replace(/^#/, "");
-    if (!cleaned) return;
-
-    setLoading(true);
-    setError(null);
-    setClan(null);
-    try {
-      const response = await fetch(`/api/clan/${encodeURIComponent(cleaned)}`);
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error ?? "Clan search failed");
-        return;
-      }
-      setClan(data);
-    } catch {
-      setError("Error connecting to server.");
-    } finally {
-      setLoading(false);
+    if (!cleaned) {
+      throw new Error("Enter a clan tag.");
     }
-  }
+
+    const response = await fetch(`/api/clan/${encodeURIComponent(cleaned)}`);
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error ?? "Clan search failed");
+    }
+
+    return data as Clan;
+  }, []);
+
+  const fetchClan = useCallback(
+    async (input: string) => {
+      const cleaned = input.trim().replace(/^#/, "");
+      if (!cleaned) return;
+
+      setLoading(true);
+      setError(null);
+      setClan(null);
+      try {
+        setClan(await requestClan(cleaned));
+      } catch (requestError) {
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Error connecting to server.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [requestClan],
+  );
+
+  const didReadInitialTag = useRef(false);
+  useEffect(() => {
+    if (didReadInitialTag.current) return;
+    didReadInitialTag.current = true;
+
+    const initialTag = new URLSearchParams(window.location.search).get("tag");
+    if (!initialTag) return;
+
+    if (tagInputRef.current) {
+      tagInputRef.current.value = initialTag.startsWith("#")
+        ? initialTag
+        : `#${initialTag}`;
+    }
+    void requestClan(initialTag)
+      .then(setClan)
+      .catch((requestError: unknown) => {
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Error connecting to server.",
+        );
+      });
+  }, [requestClan]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void fetchClan(tag);
+    void fetchClan(tagInputRef.current?.value ?? "");
   }
 
   return (
@@ -54,8 +95,8 @@ export default function ClanPage() {
             </label>
             <input
               id="clan-tag"
-              value={tag}
-              onChange={(event) => setTag(event.target.value)}
+              ref={tagInputRef}
+              defaultValue=""
               placeholder="#ABC123"
               className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-slate-500 sm:w-44"
             />
@@ -84,38 +125,7 @@ export default function ClanPage() {
           </p>
         )}
 
-        {clan && (
-          <section
-            aria-label={`Clan ${clan.name} information`}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 sm:p-8"
-          >
-            <h2 className="text-2xl font-black text-white">{clan.name}</h2>
-            <p className="mt-1 font-mono text-sm text-slate-400">
-              {clan.tag} · Level {clan.level}
-            </p>
-            {clan.description && (
-              <p className="mt-4 whitespace-pre-wrap text-sm text-slate-300">
-                {clan.description}
-              </p>
-            )}
-            <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs text-slate-400">Members</dt>
-                <dd className="mt-1 font-bold text-white">{clan.memberCount}/50</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-400">Clan points</dt>
-                <dd className="mt-1 font-bold text-white">
-                  {clan.points.toLocaleString("fi-FI")}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-400">War wins</dt>
-                <dd className="mt-1 font-bold text-white">{clan.war.wins}</dd>
-              </div>
-            </dl>
-          </section>
-        )}
+        {clan && <ClanOverview clan={clan} />}
       </div>
     </main>
   );
