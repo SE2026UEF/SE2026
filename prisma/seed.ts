@@ -136,10 +136,10 @@ async function main() {
       },
     },
   });
-  console.log(
+  process.stdout.write(
     `Seedattu ${NAME} (#${TAG}): ${XP_HISTORY.length} XP-riviä, ` +
       `${HEIST_HISTORY.length} Dark Elixir -riviä, ${WAR_STARS_HISTORY.length} sotatähtiriviä, ` +
-      `${DONATION_HISTORY.length} lahjoituskautta`,
+      `${DONATION_HISTORY.length} lahjoituskautta\n`,
   );
 }
 
