@@ -88,12 +88,12 @@ export default function Home() {
   useEffect(() => {
     if (didAutoFetch.current) return;
     didAutoFetch.current = true;
-    fetchVillage(DEFAULT_TAG);
+    void fetchVillage(DEFAULT_TAG);
   }, []);
 
   function search(e: React.FormEvent) {
     e.preventDefault();
-    fetchVillage(tag);
+    void fetchVillage(tag);
   }
 
   return (

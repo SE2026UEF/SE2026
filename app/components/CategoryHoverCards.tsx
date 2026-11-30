@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import type { HeroEquipment } from "@/lib/coc";
 
@@ -150,9 +151,11 @@ export default function CategoryHoverCards({
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                         {hero.imageUrl ? (
-                          <img
+                          <Image
                             src={hero.imageUrl}
                             alt={hero.name}
+                            width={44}
+                            height={44}
                             onError={(e) => {
                               e.currentTarget.style.display = "none";
                             }}
@@ -254,9 +257,11 @@ export default function CategoryHoverCards({
                     }`}
                   >
                     {item.imageUrl ? (
-                      <img
+                      <Image
                         src={item.imageUrl}
                         alt={item.name}
+                        width={32}
+                        height={32}
                         onError={(e) => {
                           e.currentTarget.style.display = "none";
                         }}
