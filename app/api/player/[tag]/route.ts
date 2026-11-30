@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cocErrorResponse } from "@/lib/api";
 import {
+  getCurrentSeason,
   getLeagueHistory,
   getLeagueTiers,
   getVillage,
@@ -21,19 +22,21 @@ export async function GET(
   }
 
   try {
-    // Liigahistorian haun epäonnistuminen ei estä kylähakua.
-    const [village, seasons] = await Promise.all([
+    // Liigahistorian haun epäonnistuminen ei estä kylähakua. getCurrentSeason ei
+    // heitä virhettä (varakeinona kalenteri) ja kysyy API:a vain kauden vaihtuessa.
+    const [village, seasons, currentSeason] = await Promise.all([
       getVillage(tag),
       getLeagueHistory(tag).catch((err) => {
         console.error("Liigahistorian haku epäonnistui:", err);
         return [] as ApiLeagueSeason[];
       }),
+      getCurrentSeason(),
     ]);
 
     // Tallennuksen epäonnistuminen (esim. tietokanta alhaalla) ei estä hakua.
     let bestStoredTierId: number | null = null;
     try {
-      await saveVillage(village);
+      await saveVillage(village, currentSeason);
       await saveLeagueHistory(tag, seasons);
       bestStoredTierId = await getBestStoredTierId(tag);
     } catch (dbErr) {
