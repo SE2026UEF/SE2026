@@ -43,7 +43,7 @@ export default function Home() {
       const res = await fetch(base);
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Haku epäonnistui");
+        setError(data.error ?? "Search failed");
         return;
       }
       setVillage(data);
@@ -68,17 +68,17 @@ export default function Home() {
       const failedHistoryRequests = [
         !xpRes.ok ? `XP (${xpRes.status})` : null,
         !heistRes.ok ? `Dark Elixir (${heistRes.status})` : null,
-        !warStarsRes.ok ? `sotatähdet (${warStarsRes.status})` : null,
-        !leagueRes.ok ? `liiga (${leagueRes.status})` : null,
+        !warStarsRes.ok ? `War Stars (${warStarsRes.status})` : null,
+        !leagueRes.ok ? `League (${leagueRes.status})` : null,
       ].filter((message): message is string => Boolean(message));
       setHistoryError(
         failedHistoryRequests.length > 0
-          ? `Historioiden lataus epäonnistui: ${failedHistoryRequests.join(", ")}. Tarkista tietokantayhteys.`
+          ? `Loading histories failed: ${failedHistoryRequests.join(", ")}. Check database connection.`
           : null,
       );
     } catch {
-      setError("Palvelimeen ei saatu yhteyttä");
-      setHistoryError("Historioiden lataus epäonnistui.");
+      setError("Error connecting to server.");
+      setHistoryError("Loading histories failed.");
     } finally {
       setLoading(false);
     }
@@ -109,7 +109,7 @@ export default function Home() {
             className="flex w-full gap-2 rounded-xl border border-slate-700 bg-slate-900 p-1.5 sm:w-auto"
           >
             <label htmlFor="tag" className="sr-only">
-              Pelaajan tagi
+              Player tag
             </label>
             <input
               id="tag"
@@ -123,7 +123,7 @@ export default function Home() {
               disabled={loading}
               className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
             >
-              {loading ? "Haetaan…" : "Hae"}
+              {loading ? "Searching…" : "Search"}
             </button>
           </form>
         </header>
@@ -139,7 +139,7 @@ export default function Home() {
 
         {loading && !village && (
           <p className="py-12 text-center text-sm text-slate-400">
-            Haetaan pelaajan tietoja…
+            Searching player information…
           </p>
         )}
 
@@ -152,7 +152,7 @@ export default function Home() {
               categories={[
                 {
                   id: "heroes",
-                  label: "Sankarit",
+                  label: "Heroes",
                   barColorClass: "bg-amber-500",
                   textColorClass: "text-amber-400",
                   items: village.heroes.map((h) => ({
@@ -165,7 +165,7 @@ export default function Home() {
                 },
                 {
                   id: "troops",
-                  label: "Joukot",
+                  label: "Troops",
                   barColorClass: "bg-sky-500",
                   textColorClass: "text-sky-400",
                   items: village.troops
@@ -177,7 +177,7 @@ export default function Home() {
                 },
                 {
                   id: "spells",
-                  label: "Loitsut",
+                  label: "Spells",
                   barColorClass: "bg-purple-500",
                   textColorClass: "text-purple-400",
                   items: village.spells.map((s) => ({
@@ -187,7 +187,7 @@ export default function Home() {
                 },
                 {
                   id: "equipment",
-                  label: "Varusteet",
+                  label: "Equipment",
                   barColorClass: "bg-emerald-500",
                   textColorClass: "text-emerald-400",
                   items: village.heroEquipment.map((e) => ({

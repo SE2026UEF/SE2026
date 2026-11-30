@@ -25,7 +25,7 @@ export default function PlayerAchievements({ achievements }: Props) {
       className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 to-slate-950 mt-6"
     >
       <h2 className="border-b border-slate-800 px-5 py-4 text-lg font-black text-white sm:px-8 sm:text-xl">
-        Poimitut saavutukset <span className="text-slate-200">(Achievements)</span>
+        Achievements
       </h2>
 
       <div className="overflow-x-auto">
@@ -33,13 +33,13 @@ export default function PlayerAchievements({ achievements }: Props) {
           <thead>
             <tr className="text-left">
               <th className="w-[45%] px-5 py-4 text-sm font-bold text-slate-300 sm:px-8">
-                Saavutus
+                Achievement
               </th>
               <th className="w-[20%] px-4 py-4 text-center text-sm font-bold text-slate-300">
-                Tähdet
+                Stars
               </th>
               <th className="w-[35%] px-5 py-4 text-right text-sm font-bold text-slate-300 sm:px-8">
-                Nykyarvo / Tavoite
+                Current / Target
               </th>
             </tr>
           </thead>
@@ -61,7 +61,7 @@ export default function PlayerAchievements({ achievements }: Props) {
                   {[1, 2, 3].map((star) => (
                     <span
                       key={star}
-                      aria-label={star <= achievement.stars ? "Saavutettu" : "Ei saavutettu"}
+                      aria-label={star <= achievement.stars ? "Achieved" : "Not achieved"}
                       className={star <= achievement.stars ? "text-amber-400" : "text-slate-700"}
                     >
                       ★
@@ -91,8 +91,8 @@ export default function PlayerAchievements({ achievements }: Props) {
             className="rounded-lg border border-slate-800 bg-slate-800 px-4 py-2 text-sm font-bold text-slate-200 transition hover:border-sky-400 hover:text-sky-300"
           >
             {showAll
-              ? "Näytä vähemmän"
-              : `Näytä kaikki (${achievements.length})`}
+              ? "Show less"
+              : `Show all (${achievements.length})`}
           </button>
         </div>
       )}

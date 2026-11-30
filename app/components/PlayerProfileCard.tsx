@@ -8,10 +8,10 @@ type Props = {
 const formatNumber = (n: number) => n.toLocaleString("fi-FI");
 
 const roleLabels: Record<string, string> = {
-  leader: "Johtaja",
-  coLeader: "Apulaisjohtaja",
-  admin: "Vanhin",
-  member: "Jäsen",
+  leader: "Leader",
+  coLeader: "Co-Leader",
+  admin: "Admin",
+  member: "Member",
 };
 
 const formatRole = (role: string | null) => (role ? roleLabels[role] ?? role : null);
@@ -26,7 +26,7 @@ export default function PlayerProfileCard({ village }: Props) {
 
   return (
     <section
-      aria-label={`Pelaajan ${village.name} tiedot`}
+      aria-label={`Player's ${village.name} information`}
       className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 shadow-2xl shadow-black/30"
     >
       <div className="space-y-6 p-5 sm:p-8">
@@ -39,7 +39,7 @@ export default function PlayerProfileCard({ village }: Props) {
               {village.townHallLevel}
             </span>
             <span className="absolute -bottom-2 -right-2 rounded-xl border border-sky-400 bg-sky-600 px-2 py-1 text-xs font-extrabold text-white shadow">
-              XP {village.expLevel}
+              LVL {village.expLevel}
             </span>
           </div>
 
@@ -61,8 +61,8 @@ export default function PlayerProfileCard({ village }: Props) {
                     }`}
                   >
                     {village.warPreference === "in"
-                      ? "Sota: Mukana (IN)"
-                      : "Sota: Ulkona (OUT)"}
+                      ? "War: IN"
+                      : "War: OUT"}
                   </span>
                 )}
               </div>
@@ -120,14 +120,14 @@ export default function PlayerProfileCard({ village }: Props) {
             </span>
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-400">
-              {village.clan ? `Klaani (Taso ${village.clan.level})` : "Klaani"}
+              {village.clan ? `Clan (Level ${village.clan.level})` : "Clan"}
               </p>
               <p className="truncate text-lg font-bold text-white">
-                {village.clan?.name ?? "Ei klaania"}
+                {village.clan?.name ?? "No clan"}
               </p>
               {village.clan && (
                 <p className="truncate text-sm text-amber-300">
-                  {formatRole(village.role) ?? "Jäsen"} ({village.clan.tag})
+                  {formatRole(village.role) ?? "Member"} ({village.clan.tag})
                 </p>
               )}
             </div>
@@ -149,14 +149,14 @@ export default function PlayerProfileCard({ village }: Props) {
               )}
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-400">Nykyinen liiga</p>
+              <p className="text-xs font-medium text-slate-400">Current league</p>
               <p className="truncate text-lg font-bold text-white">
-                {village.league ?? "Ei liigaa"}
+                {village.league ?? "No league"}
               </p>
               <p className="truncate text-sm text-amber-300">
-                🏆 {formatNumber(village.trophies)} pokaalia
+                🏆 {formatNumber(village.trophies)} trophies
                 {village.bestLeague && village.bestLeague !== village.league
-                  ? ` · Paras: ${village.bestLeague}`
+                  ? ` · Best: ${village.bestLeague}`
                   : ""}
               </p>
             </div>
@@ -166,13 +166,13 @@ export default function PlayerProfileCard({ village }: Props) {
 
       <div className="grid grid-cols-2 border-t border-slate-700/80 md:grid-cols-4">
         <div className="border-b border-slate-700/80 p-4 text-center sm:p-5 md:border-b-0 md:border-r">
-          <p className="text-xs text-slate-400 sm:text-sm">Sotatähdet</p>
+          <p className="text-xs text-slate-400 sm:text-sm">War Stars</p>
           <p className="mt-1 text-lg font-bold text-amber-300 sm:text-xl">
             ⭐ {formatNumber(village.warStars)}
           </p>
         </div>
         <div className="border-b border-slate-700/80 p-4 text-center sm:p-5 md:border-b-0 md:border-r">
-          <p className="text-xs text-slate-400 sm:text-sm">Lahjoitukset (Annettu / Saatu)</p>
+          <p className="text-xs text-slate-400 sm:text-sm">Donations (Given / Received)</p>
           <p className="mt-1 text-lg font-bold text-emerald-400 sm:text-xl">
             {formatNumber(village.donations)}
             <span className="text-slate-500"> / </span>
@@ -180,11 +180,11 @@ export default function PlayerProfileCard({ village }: Props) {
           </p>
         </div>
         <div className="border-r border-slate-700/80 p-4 text-center sm:p-5 md:border-r">
-          <p className="text-xs text-slate-400 sm:text-sm">Ryöstetty Dark Elixir</p>
+          <p className="text-xs text-slate-400 sm:text-sm">Stolen Dark Elixir</p>
           <p className="mt-1 text-lg font-bold text-violet-300 sm:text-xl">
             💧{" "}
             {village.darkElixirLooted === null
-              ? "Ei tietoa"
+              ? "No information"
               : formatNumber(village.darkElixirLooted)}
           </p>
         </div>
@@ -195,8 +195,8 @@ export default function PlayerProfileCard({ village }: Props) {
           <p className="mt-1 text-lg font-bold text-slate-200 sm:text-xl">
             🔨{" "}
             {village.builderBaseTrophies === null
-              ? "Ei pokaaleja"
-              : `${formatNumber(village.builderBaseTrophies)} pokaalia`}
+              ? "No trophies"
+              : `${formatNumber(village.builderBaseTrophies)} trophies`}
           </p>
         </div>
       </div>
