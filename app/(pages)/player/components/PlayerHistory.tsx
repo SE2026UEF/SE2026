@@ -1,10 +1,10 @@
-import HistoryChart, { formatDate, type ChartPoint } from "../HistoryChart";
+import HistoryChart, { formatDate, type ChartPoint } from "../../../HistoryChart";
 import type {
   HeistPoint,
   LeagueHistory,
   WarStarsPoint,
   XpPoint,
-} from "../types";
+} from "../../../types";
 
 type Props = {
   xpHistory: XpPoint[] | null;
