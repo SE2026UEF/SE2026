@@ -1,5 +1,5 @@
-// Testidata: keksitty XP-, Dark Elixir- ja sotatähtihistoria oletuskylälle #JRCL00VU
-// (noin vuosi taaksepäin). Viimeiset seed-pisteet ovat tarkoituksella oikeita
+// Testidata: keksitty XP-, Dark Elixir-, sotatähti- ja lahjoitushistoria oletuskylälle
+// #JRCL00VU (noin vuosi taaksepäin). Viimeiset seed-pisteet ovat tarkoituksella oikeita
 // nykyarvoja pienempiä, jotta seuraava haku tallentaa oikeat arvot historian jatkoksi.
 //
 // Aja: npx prisma db seed   (ajetaan myös automaattisesti `prisma migrate reset` -komennon jälkeen)
@@ -8,6 +8,7 @@
 import "dotenv/config";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client";
+import { calendarSeason } from "../lib/coc";
 
 const prisma = new PrismaClient({
   adapter: new PrismaMariaDb(process.env.DATABASE_URL!),
@@ -72,6 +73,33 @@ const WAR_STARS_HISTORY: [number, number][] = [
   [7, 4085],
 ];
 
+// [lahjoitettu, vastaanotettu] 12 edelliselle täydelle kaudelle, vanhimmasta
+// uusimpaan. Kuluvaa kautta ei seedata: jos seed-luku olisi oikeaa suurempi,
+// seuraava haku tulkitsisi sen laskurin nollautumiseksi.
+const DONATION_HISTORY: [number, number][] = [
+  [1840, 310],
+  [2210, 455],
+  [960, 120],
+  [3050, 610],
+  [1520, 280],
+  [2780, 530],
+  [640, 95],
+  [1990, 370],
+  [2430, 410],
+  [1210, 230],
+  [1730, 300],
+  [2600, 490],
+];
+
+/** Kausi, joka on `monthsBack` kautta ennen kuluvaa kautta. */
+function pastSeason(monthsBack: number) {
+  const current = calendarSeason(new Date());
+  const start = new Date(
+    Date.UTC(current.start.getUTCFullYear(), current.start.getUTCMonth() - monthsBack, 1, 8),
+  );
+  return calendarSeason(start);
+}
+
 async function main() {
   // Poistetaan vanhat SEED-testikylät, jos ne ovat yhä kannassa aiemmasta seedistä.
   await prisma.player.deleteMany({ where: { tag: { startsWith: "SEED" } } });
@@ -100,11 +128,18 @@ async function main() {
           recordedAt: daysAgo(days),
         })),
       },
+      donationSeasons: {
+        create: DONATION_HISTORY.map(([donated, received], i) => {
+          const s = pastSeason(DONATION_HISTORY.length - i);
+          return { season: s.season, seasonStart: s.start, seasonEnd: s.end, donated, received };
+        }),
+      },
     },
   });
   console.log(
     `Seedattu ${NAME} (#${TAG}): ${XP_HISTORY.length} XP-riviä, ` +
-      `${HEIST_HISTORY.length} Dark Elixir -riviä, ${WAR_STARS_HISTORY.length} sotatähtiriviä`,
+      `${HEIST_HISTORY.length} Dark Elixir -riviä, ${WAR_STARS_HISTORY.length} sotatähtiriviä, ` +
+      `${DONATION_HISTORY.length} lahjoituskautta`,
   );
 }
 

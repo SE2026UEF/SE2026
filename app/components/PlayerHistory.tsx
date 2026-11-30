@@ -11,6 +11,7 @@ type Props = {
   heistHistory: HeistPoint[] | null;
   warStarsHistory: WarStarsPoint[] | null;
   leagueHistory: LeagueHistory | null;
+  historyError: string | null;
 };
 
 const formatNumber = (n: number) => n.toLocaleString("fi-FI");
@@ -23,9 +24,18 @@ export default function PlayerHistory({
   heistHistory,
   warStarsHistory,
   leagueHistory,
+  historyError,
 }: Props) {
   return (
     <div className="mt-6 grid gap-4">
+      {historyError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-amber-400/30 bg-amber-950/40 px-4 py-3 text-sm text-amber-200"
+        >
+          {historyError}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {xpHistory && (
           <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
