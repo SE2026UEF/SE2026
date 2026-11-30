@@ -29,28 +29,28 @@ export default function PlayerHistory({
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {xpHistory && (
           <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <h3 className="mb-3 text-lg font-bold text-white">XP-historia</h3>
+            <h3 className="mb-3 text-lg font-bold text-white">XP-history</h3>
             <XpHistoryChart history={xpHistory} />
           </section>
         )}
 
         {heistHistory && (
           <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <h3 className="mb-3 text-lg font-bold text-white">Ryöstetty Dark Elixir</h3>
+            <h3 className="mb-3 text-lg font-bold text-white">Looted Dark Elixir</h3>
             <HeistHistoryChart history={heistHistory} />
           </section>
         )}
 
         {warStarsHistory && (
           <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <h3 className="mb-3 text-lg font-bold text-white">Sotatähdet</h3>
+            <h3 className="mb-3 text-lg font-bold text-white">War Stars</h3>
             <WarStarsHistoryChart history={warStarsHistory} />
           </section>
         )}
 
         {leagueHistory && (
           <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <h3 className="mb-3 text-lg font-bold text-white">Liigahistoria</h3>
+            <h3 className="mb-3 text-lg font-bold text-white">League History</h3>
             <LeagueHistoryChart data={leagueHistory} />
           </section>
         )}
@@ -60,7 +60,7 @@ export default function PlayerHistory({
 }
 
 function XpHistoryChart({ history }: { history: XpPoint[] }) {
-  if (history.length === 0) return <p>Ei vielä tallennettua XP-historiaa.</p>;
+  if (history.length === 0) return <p>No XP history saved yet.</p>;
 
   const points: ChartPoint[] = history.map((point) => {
     const date = new Date(point.recordedAt);
@@ -82,7 +82,7 @@ function XpHistoryChart({ history }: { history: XpPoint[] }) {
 }
 
 function HeistHistoryChart({ history }: { history: HeistPoint[] }) {
-  if (history.length === 0) return <p>Ei vielä tallennettua Dark Elixir -historiaa.</p>;
+  if (history.length === 0) return <p>No Dark History history saved yet.</p>;
 
   const points: ChartPoint[] = history.map((point, index) => {
     const date = new Date(point.recordedAt);
@@ -95,7 +95,7 @@ function HeistHistoryChart({ history }: { history: HeistPoint[] }) {
       value: point.darkElixirLooted,
       title:
         `${formatDate(date)}: ${formatNumber(point.darkElixirLooted)} Dark Elixir` +
-        (gain !== null ? `\n+${formatNumber(gain)} edellisestä` : ""),
+        (gain !== null ? `\n+${formatNumber(gain)} from previous` : ""),
     };
   });
   const first = points[0];
@@ -104,7 +104,7 @@ function HeistHistoryChart({ history }: { history: HeistPoint[] }) {
   return (
     <HistoryChart
       points={points}
-      ariaLabel={`Ryöstetty Dark Elixir ${formatDate(first.date)}–${formatDate(last.date)}: ${formatNumber(first.value)} → ${formatNumber(last.value)}`}
+      ariaLabel={`Stolen Dark Elixir ${formatDate(first.date)}–${formatDate(last.date)}: ${formatNumber(first.value)} → ${formatNumber(last.value)}`}
       formatTick={formatCompact}
       marginLeft={72}
       marginRight={84}
@@ -113,7 +113,7 @@ function HeistHistoryChart({ history }: { history: HeistPoint[] }) {
 }
 
 function WarStarsHistoryChart({ history }: { history: WarStarsPoint[] }) {
-  if (history.length === 0) return <p>Ei vielä tallennettua sotatähtien historiaa.</p>;
+  if (history.length === 0) return <p>No War Stars history saved yet.</p>;
 
   const points: ChartPoint[] = history.map((point, index) => {
     const date = new Date(point.recordedAt);
@@ -123,7 +123,7 @@ function WarStarsHistoryChart({ history }: { history: WarStarsPoint[] }) {
       date,
       value: point.warStars,
       title:
-        `${formatDate(date)}: ${formatNumber(point.warStars)} sotatähteä` +
+        `${formatDate(date)}: ${formatNumber(point.warStars)} war stars` +
         (gain !== null ? `\n+${formatNumber(gain)} edellisestä` : ""),
     };
   });
@@ -142,7 +142,7 @@ function WarStarsHistoryChart({ history }: { history: WarStarsPoint[] }) {
 }
 
 function LeagueHistoryChart({ data }: { data: LeagueHistory }) {
-  if (data.history.length === 0) return <p>Ei vielä tallennettua liigahistoriaa.</p>;
+  if (data.history.length === 0) return <p>No League History history saved yet.</p>;
 
   const names = new Map(data.tiers.map((tier) => [tier.rank, shortLeague(tier.name)]));
   const points: ChartPoint[] = data.history.map((season) => {
@@ -152,8 +152,8 @@ function LeagueHistoryChart({ data }: { data: LeagueHistory }) {
       date,
       value: season.rank,
       title:
-        `Viikko ${formatDate(date)}: ${season.leagueName}\n` +
-        `Sijoitus ${season.placement}, ${season.leagueTrophies} pokaalia, hyökkäyksiä ${used}/${season.maxBattles}`,
+        `Week ${formatDate(date)}: ${season.leagueName}\n` +
+        `Ranking ${season.placement}, ${season.leagueTrophies} trophies, attacks ${used}/${season.maxBattles}`,
     };
   });
   const first = data.history[0];
@@ -162,7 +162,7 @@ function LeagueHistoryChart({ data }: { data: LeagueHistory }) {
   return (
     <HistoryChart
       points={points}
-      ariaLabel={`Liiga viikoittain ${formatDate(points[0].date)}–${formatDate(points[points.length - 1].date)}: ${first.leagueName} → ${last.leagueName}`}
+      ariaLabel={`League weekly ${formatDate(points[0].date)}–${formatDate(points[points.length - 1].date)}: ${first.leagueName} → ${last.leagueName}`}
       formatTick={(rank) => names.get(rank) ?? ""}
       tickCount={6}
       marginLeft={84}

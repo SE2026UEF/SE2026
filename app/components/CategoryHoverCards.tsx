@@ -48,11 +48,8 @@ export default function CategoryHoverCards({
     <section className="mt-6 w-full rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg sm:p-6">
       <div className="mb-5">
         <h2 className="text-lg font-bold text-white sm:text-xl">
-          Kylän valmiusaste (TH{townHallLevel} Completion %)
+          Townhall Completion (TH{townHallLevel} Completion %)
         </h2>
-        <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-          Kokonaisedistyminen laskettuna API:n level- ja maxLevel-kentistä • Vie hiiri päälle tai klikkaa lukitaksesi
-        </p>
       </div>
 
       {/* 4 KATEGORIAKORTTIA RINNAKKAIN */}
@@ -93,8 +90,7 @@ export default function CategoryHoverCards({
               </div>
 
               <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
-                <span>{cat.items.length} kohdetta</span>
-                <span>{isPinned ? "Lukittu" : "Hover / klikkaa"}</span>
+                <span>{isPinned ? "Locked" : "Hover / Click"}</span>
               </div>
             </button>
           );
@@ -114,7 +110,7 @@ export default function CategoryHoverCards({
                 {activeCategory.label} ({activeCategory.items.length})
               </h3>
               <p className="text-xs text-slate-400">
-                Valmiusaste: {calcCategoryPercent(activeCategory.items)} %
+                Progress: {calcCategoryPercent(activeCategory.items)} %
               </p>
             </div>
 
@@ -124,13 +120,13 @@ export default function CategoryHoverCards({
                 onClick={() => setPinnedId(null)}
                 className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
               >
-                Vapauta lukitus
+                Release the lock
               </button>
             )}
           </div>
 
           {activeCategory.items.length === 0 ? (
-            <p className="text-xs text-slate-400">Ei kohteita tässä kategoriassa.</p>
+            <p className="text-xs text-slate-400">No targets in this category.</p>
           ) : activeCategory.id === "heroes" ? (
             /* UUSI SANKARIKORTTITYYLI: VASEN PALKISTO + OIKEA VARUSTENIPPU */
             <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
@@ -208,7 +204,7 @@ export default function CategoryHoverCards({
                     {/* Varusteet tiiviinä pill-listana */}
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Varusteet:
+                        Equipment:
                       </span>
 
                       {hero.equipment && hero.equipment.length > 0 ? (
@@ -232,7 +228,7 @@ export default function CategoryHoverCards({
                           );
                         })
                       ) : (
-                        <span className="text-xs italic text-slate-500">Ei varusteita</span>
+                        <span className="text-xs italic text-slate-500">No equipment</span>
                       )}
                     </div>
                   </article>
