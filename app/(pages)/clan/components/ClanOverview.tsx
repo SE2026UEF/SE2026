@@ -1,14 +1,22 @@
 import Image from "next/image";
-<<<<<<< Updated upstream
-=======
 import Link from "next/link";
 import { useEffect, useState } from "react";
->>>>>>> Stashed changes
 import type { Clan } from "@/lib/coc";
 
 type Props = {
   clan: Clan;
 };
+
+type MemberSortField =
+  | "role"
+  | "rank"
+  | "name"
+  | "townHall"
+  | "league"
+  | "donated"
+  | "received";
+
+type SortDirection = "asc" | "desc";
 
 const clanTypeLabels: Record<string, string> = {
   open: "Open",
@@ -32,9 +40,31 @@ function formatEnum(value: string) {
   return value.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
+function formatRole(role: string) {
+  const labels: Record<string, string> = {
+    leader: "Leader",
+    coLeader: "Co-Leader",
+    admin: "Elder",
+    member: "Member",
+  };
+  return labels[role] ?? formatEnum(role);
+}
+
+const roleStyles: Record<string, string> = {
+  leader: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+  coLeader: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  admin: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+  member: "border-slate-700 bg-slate-800 text-slate-300",
+};
+
+const roleOrder: Record<string, number> = {
+  member: 1,
+  admin: 2,
+  coLeader: 3,
+  leader: 4,
+};
+
 export default function ClanOverview({ clan }: Props) {
-<<<<<<< Updated upstream
-=======
   const [memberSearch, setMemberSearch] = useState("");
   const [sortField, setSortField] = useState<MemberSortField>("rank");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -118,7 +148,6 @@ export default function ClanOverview({ clan }: Props) {
     );
   }
 
->>>>>>> Stashed changes
   const requirements = [
     clan.requiredTownHallLevel !== null
       ? `Min TH ${clan.requiredTownHallLevel}`
@@ -283,8 +312,6 @@ export default function ClanOverview({ clan }: Props) {
           </p>
         </article>
       </div>
-<<<<<<< Updated upstream
-=======
 
       {capitalOpen && (
         <div
@@ -376,7 +403,7 @@ export default function ClanOverview({ clan }: Props) {
                           className={`h-full rounded-full ${
                             isMaxLevel
                               ? "bg-gradient-to-r from-yellow-300 to-orange-500"
-                              : "bg-gradient-to-r from-sky-300 to-blue-500"
+                              : "bg-gradient-to-r from-sky-300 to blue-500"
                           }`}
                           style={{ width: `${progress}%` }}
                         />
@@ -516,7 +543,6 @@ export default function ClanOverview({ clan }: Props) {
           </table>
         </div>
       </section>
->>>>>>> Stashed changes
     </section>
   );
 }
