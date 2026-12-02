@@ -17,7 +17,7 @@ import type {
 const DEFAULT_TAG = "#JRCL00VU";
 
 export default function Home() {
-  const [tag, setTag] = useState(DEFAULT_TAG);
+  const tagInputRef = useRef<HTMLInputElement>(null);
   const [village, setVillage] = useState<Village | null>(null);
   const [xpHistory, setXpHistory] = useState<XpPoint[] | null>(null);
   const [heistHistory, setHeistHistory] = useState<HeistPoint[] | null>(null);
@@ -89,12 +89,20 @@ export default function Home() {
   useEffect(() => {
     if (didAutoFetch.current) return;
     didAutoFetch.current = true;
-    void fetchVillage(DEFAULT_TAG);
+
+    const requestedTag = new URLSearchParams(window.location.search).get("tag");
+    const initialTag = requestedTag || DEFAULT_TAG;
+    if (requestedTag && tagInputRef.current) {
+      tagInputRef.current.value = requestedTag.startsWith("#")
+        ? requestedTag
+        : `#${requestedTag}`;
+    }
+    void fetchVillage(initialTag);
   }, []);
 
   function search(e: React.FormEvent) {
     e.preventDefault();
-    void fetchVillage(tag);
+    void fetchVillage(tagInputRef.current?.value ?? DEFAULT_TAG);
   }
 
   return (
@@ -116,8 +124,8 @@ export default function Home() {
             </label>
             <input
               id="tag"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
+              ref={tagInputRef}
+              defaultValue={DEFAULT_TAG}
               placeholder="#ABC123"
               className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-slate-500 sm:w-44"
             />
