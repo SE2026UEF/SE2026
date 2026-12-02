@@ -42,6 +42,13 @@ export type PlayerLabel = {
 
 export type WarPreference = "in" | "out";
 
+export type CapitalDistrict = {
+  id: number;
+  name: string;
+  hallLevel: number;
+  maxHallLevel: number;
+};
+
 export type HeroEquipment = {
   name: string;
   level: number;
@@ -136,6 +143,7 @@ export type Clan = {
     league: string | null;
     hallLevel: number | null;
     points: number;
+    districts: CapitalDistrict[];
   };
   /** Järjestetty klaanin sisäisen sijoituksen (clanRank) mukaan. */
   members: ClanMember[];
@@ -402,6 +410,22 @@ export async function getClan(tag: string): Promise<Clan> {
       league: body.capitalLeague?.name ?? null,
       hallLevel: body.clanCapital?.capitalHallLevel ?? null,
       points: body.clanCapitalPoints ?? 0,
+      districts: ((body.clanCapital?.districts ?? []) as Array<{
+        id: number;
+        name: string;
+        districtHallLevel: number;
+      }>).map((district) => ({
+        id: district.id,
+        name: district.name,
+        hallLevel: district.districtHallLevel ?? 0,
+        maxHallLevel:
+          district.name === "Capital Peak"
+            ? 10
+            : district.name === "Skeleton Park" ||
+                district.name === "Goblin Mines"
+              ? 4
+              : 5,
+      })),
     },
     members: ((body.memberList ?? []) as ApiClanMember[])
       .map((m) => ({

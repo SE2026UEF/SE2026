@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Clan } from "@/lib/coc";
 
 type Props = {
@@ -33,7 +33,7 @@ const warFrequencyLabels: Record<string, string> = {
 };
 
 function formatNumber(value: number) {
-  return value.toLocaleString("fi-FI");
+  return value.toLocaleString("en-US");
 }
 
 function formatEnum(value: string) {
@@ -68,6 +68,22 @@ export default function ClanOverview({ clan }: Props) {
   const [memberSearch, setMemberSearch] = useState("");
   const [sortField, setSortField] = useState<MemberSortField>("rank");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const [capitalOpen, setCapitalOpen] = useState(false);
+  useEffect(() => {
+    if (!capitalOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setCapitalOpen(false);
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [capitalOpen]);
   const searchTerm = memberSearch.trim().toLowerCase();
   const visibleMembers = clan.members
     .filter((member) => !searchTerm || member.name.toLowerCase().includes(searchTerm))
@@ -268,7 +284,12 @@ export default function ClanOverview({ clan }: Props) {
           <p className="mt-1 text-xs text-slate-400">Clan level {clan.level}</p>
         </article>
 
-        <article className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+        <button
+          type="button"
+          onClick={() => setCapitalOpen(true)}
+          aria-haspopup="dialog"
+          className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 text-left transition hover:border-purple-500/50 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+        >
           <h3 className="text-xs font-medium text-slate-400">Clan Capital</h3>
           <p className="mt-2 text-2xl font-black text-purple-400">
             {formatNumber(clan.capital.points)}
@@ -279,7 +300,7 @@ export default function ClanOverview({ clan }: Props) {
               : ""}
             {clan.capital.league ?? "No capital league"}
           </p>
-        </article>
+        </button>
 
         <article className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
           <h3 className="text-xs font-medium text-slate-400">Member count</h3>
@@ -291,6 +312,114 @@ export default function ClanOverview({ clan }: Props) {
           </p>
         </article>
       </div>
+
+      {capitalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setCapitalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clan-capital-dialog-title"
+            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl shadow-black/50 sm:p-5"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  id="clan-capital-dialog-title"
+                  className="text-lg font-black text-white"
+                >
+                  Clan Capital Districts ({clan.capital.districts.length} districts)
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">
+                  District hall levels
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {clan.capital.hallLevel !== null && (
+                  <span className="rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1.5 text-xs font-bold text-purple-300">
+                    Capital Hall {clan.capital.hallLevel}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCapitalOpen(false)}
+                  aria-label="Close Clan Capital"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition hover:border-slate-500 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  >
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {clan.capital.districts.length > 0 ? (
+              <div className="mt-5 space-y-4">
+                {clan.capital.districts.map((district) => {
+                  const isMaxLevel = district.hallLevel >= district.maxHallLevel;
+                  const progress =
+                    district.maxHallLevel > 0
+                      ? Math.min(
+                          100,
+                          (district.hallLevel / district.maxHallLevel) * 100,
+                        )
+                      : 0;
+
+                  return (
+                    <div key={district.id}>
+                      <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                        <span className="font-semibold text-slate-100">
+                          {district.name}
+                        </span>
+                        <span
+                          className={`shrink-0 font-bold ${
+                            isMaxLevel ? "text-amber-400" : "text-sky-400"
+                          }`}
+                        >
+                          {district.hallLevel}/{district.maxHallLevel}
+                        </span>
+                      </div>
+                      <div
+                        className="h-2.5 overflow-hidden rounded-full bg-slate-950"
+                        role="progressbar"
+                        aria-label={`${district.name} level`}
+                        aria-valuemin={0}
+                        aria-valuemax={district.maxHallLevel}
+                        aria-valuenow={district.hallLevel}
+                      >
+                        <div
+                          className={`h-full rounded-full ${
+                            isMaxLevel
+                              ? "bg-gradient-to-r from-yellow-300 to-orange-500"
+                              : "bg-gradient-to-r from-sky-300 to blue-500"
+                          }`}
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-5 rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-400">
+                District data is unavailable.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       <section
         aria-labelledby="clan-members-heading"
