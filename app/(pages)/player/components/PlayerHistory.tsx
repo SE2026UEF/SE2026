@@ -39,7 +39,7 @@ export default function PlayerHistory({
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {xpHistory && (
           <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <h3 className="mb-3 text-lg font-bold text-white">XP-history</h3>
+            <h3 className="mb-3 text-lg font-bold text-white">LVL-History</h3>
             <XpHistoryChart history={xpHistory} />
           </section>
         )}
