@@ -39,3 +39,13 @@ npm run dev
 ```
 
 Seed poistaa ensin oletuskylän (`#JRCL00VU`) kaikki tallennetut rivit ja luo testihistorian tilalle. Seuraava haku sivulla tallentaa oikeat nykyarvot historian jatkoksi.
+
+## Testit
+
+Aja Jest-testit komennolla:
+
+```bash
+npm test
+```
+
+Sijoita testit `unit_tests/`-kansioon ja nimeä ne esimerkiksi `*.test.ts`- tai `*.test.tsx`-muotoon. React-komponenttien testeissä voi käyttää React Testing Librarya.
