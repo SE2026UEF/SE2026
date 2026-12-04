@@ -1,5 +1,4 @@
 import {
-  CocApiError,
   calendarSeason,
   getClan,
   getUnitImageUrl,

@@ -21,7 +21,7 @@ jest.mock("@/generated/prisma/client", () => {
 });
 
 jest.mock("@/lib/coc", () => ({
-  calendarSeason: jest.fn((date: Date) => ({
+  calendarSeason: jest.fn((_date: Date) => ({
     season: "2026-11",
     start: new Date("2026-11-01T08:00:00Z"),
     end: new Date("2026-12-01T08:00:00Z"),
