@@ -191,7 +191,7 @@ export class CocApiError extends Error {
 
 /** "#abc o12 " -> "ABC012". Palauttaa null, jos tagi ei ole kelvollinen. */
 export function normalizeTag(input: string): string | null {
-  const tag = input.trim().toUpperCase().replace(/^#/, "").replace(/O/g, "0");
+  const tag = input.trim().replace(/\s/g, "").toUpperCase().replace(/^#/, "").replace(/O/g, "0");
   return /^[0-9A-Z]{3,12}$/.test(tag) ? tag : null;
 }
 
