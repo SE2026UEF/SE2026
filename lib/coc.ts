@@ -239,7 +239,11 @@ export function getUnitImageUrl(name: string, category?: UnitCategory): string {
     return UNIT_IMAGE_OVERRIDES[name];
   }
 
-  const formattedName = formatWordsWithUnderscores(name);
+  //const formattedName = formatWordsWithUnderscores(name);
+  const cleanedForCategory =
+    category === "spells" ? name.replace(/\s+Spell$/i, "") : name;
+
+  const formattedName = formatWordsWithUnderscores(cleanedForCategory);
 
   switch (category) {
     case "heroes":
