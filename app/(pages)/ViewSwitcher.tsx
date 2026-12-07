@@ -2,6 +2,8 @@ import Link from "next/link";
 
 type Props = {
   activeView: "player" | "clan";
+  clanTag?: string | null;
+  onClanUnavailable?: () => void;
 };
 
 const views = [
@@ -9,7 +11,11 @@ const views = [
   { id: "clan", href: "/clan", label: "Clan" },
 ] as const;
 
-export default function ViewSwitcher({ activeView }: Props) {
+export default function ViewSwitcher({
+  activeView,
+  clanTag,
+  onClanUnavailable,
+}: Props) {
   return (
     <nav
       aria-label="Choose player or clan"
@@ -18,7 +24,22 @@ export default function ViewSwitcher({ activeView }: Props) {
       {views.map((view) => (
         <Link
           key={view.id}
-          href={view.href}
+          href={
+            view.id === "clan" && clanTag
+              ? `/clan?tag=${encodeURIComponent(clanTag)}`
+              : view.href
+          }
+          onClick={
+            view.id === "clan" &&
+            activeView === "player" &&
+            clanTag === null &&
+            onClanUnavailable
+              ? (event) => {
+                  event.preventDefault();
+                  onClanUnavailable();
+                }
+              : undefined
+          }
           aria-current={activeView === view.id ? "page" : undefined}
           className={`flex-1 rounded-lg px-5 py-2 text-center text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 lg:flex-none ${
             activeView === view.id

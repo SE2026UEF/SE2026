@@ -5,7 +5,7 @@ import type { Village } from "@/lib/coc";
 jest.mock("next/image", () => ({
   __esModule: true,
   default: ({ alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) =>
-    // eslint-disable-next-line @next/next/no-img-element
+     
     React.createElement("img", { alt, ...props }),
 }));
 

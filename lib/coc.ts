@@ -223,7 +223,12 @@ const playerPath = (tag: string) => `/players/${encodeURIComponent(`#${tag}`)}`;
 
 export type UnitCategory = "heroes" | "troops" | "spells" | "equipment";
 
-const UNIT_IMAGE_OVERRIDES: Record<string, string> = {};
+const UNIT_IMAGE_OVERRIDES: Record<string, string> = {
+  "Angry Spell": "/images/units/icon_HV_Spell_Angry_Spell.png",
+  "Heroic Spell": "/images/units/icon_HV_Spell_Heroic_Spell.png",
+  "Ice Block Spell": "/images/units/Icon_HV_Spell_Ice_block_Spell.png",
+  "Totem Spell": "/images/units/Icon_HV_Spell_totem_Spell.png",
+};
 
 function formatWordsWithUnderscores(name: string): string {
   return name
@@ -239,11 +244,7 @@ export function getUnitImageUrl(name: string, category?: UnitCategory): string {
     return UNIT_IMAGE_OVERRIDES[name];
   }
 
-  //const formattedName = formatWordsWithUnderscores(name);
-  const cleanedForCategory =
-    category === "spells" ? name.replace(/\s+Spell$/i, "") : name;
-
-  const formattedName = formatWordsWithUnderscores(cleanedForCategory);
+  const formattedName = formatWordsWithUnderscores(name);
 
   switch (category) {
     case "heroes":
