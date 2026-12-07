@@ -25,6 +25,7 @@ export default function Home() {
   const [leagueHistory, setLeagueHistory] = useState<LeagueHistory | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [clanNotice, setClanNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function fetchVillage(input: string) {
@@ -33,6 +34,7 @@ export default function Home() {
 
     setLoading(true);
     setError(null);
+    setClanNotice(null);
     setVillage(null);
     setXpHistory(null);
     setHeistHistory(null);
@@ -113,7 +115,13 @@ export default function Home() {
             Clash of Clans <span className="text-amber-500">Tracker</span>
           </h1>
 
-          <ViewSwitcher activeView="player" />
+          <ViewSwitcher
+            activeView="player"
+            clanTag={village ? village.clan?.tag ?? null : undefined}
+            onClanUnavailable={() =>
+              setClanNotice("This player is not in a clan.")
+            }
+          />
 
           <form
             onSubmit={search}
@@ -145,6 +153,15 @@ export default function Home() {
             className="mb-5 rounded-xl border border-rose-400/30 bg-rose-950/60 px-4 py-3 text-sm text-rose-200"
           >
             {error}
+          </p>
+        )}
+
+        {clanNotice && (
+          <p
+            role="alert"
+            className="mb-5 rounded-xl border border-amber-400/30 bg-amber-950/60 px-4 py-3 text-sm text-amber-200"
+          >
+            {clanNotice}
           </p>
         )}
 
