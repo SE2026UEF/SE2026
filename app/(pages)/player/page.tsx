@@ -108,44 +108,49 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-6 text-slate-100 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-7xl">
-        <header className="mb-6 flex flex-col items-center gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
-          <h1 className="text-center text-xl font-black tracking-tight text-white sm:text-2xl lg:justify-self-start lg:text-left">
-            Clash of Clans <span className="text-amber-500">Tracker</span>
-          </h1>
+    <main
+      className="min-h-screen bg-slate-950 bg-cover bg-center bg-fixed px-4 py-6 text-slate-100 sm:px-6 sm:py-10"
+      style={{
+        backgroundImage:
+          "linear-gradient(rgba(2, 6, 23, 0.25), rgba(2, 6, 23, 0.75)), url('/images/backgrounds/2coc-bg.jpeg')",
+      }}
+    >
+      <div className="mx-auto max-w-7xl">        <header className="mb-6 flex flex-col items-center gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
+        <h1 className="text-center text-xl font-black tracking-tight text-white sm:text-2xl lg:justify-self-start lg:text-left">
+          Clash of Clans <span className="text-amber-500">Tracker</span>
+        </h1>
 
-          <ViewSwitcher
-            activeView="player"
-            clanTag={village ? village.clan?.tag ?? null : undefined}
-            onClanUnavailable={() =>
-              setClanNotice("This player is not in a clan.")
-            }
+        <ViewSwitcher
+          activeView="player"
+          clanTag={village ? village.clan?.tag ?? null : undefined}
+          onClanUnavailable={() =>
+            setClanNotice("This player is not in a clan.")
+          }
+        />
+
+        <form
+          onSubmit={search}
+          className="flex w-full max-w-md gap-2 rounded-xl border border-slate-700 bg-slate-900 p-1.5 lg:w-72 lg:justify-self-end"
+        >
+          <label htmlFor="tag" className="sr-only">
+            Player tag
+          </label>
+          <input
+            id="tag"
+            ref={tagInputRef}
+            defaultValue={DEFAULT_TAG}
+            placeholder="#ABC123"
+            className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-slate-500 sm:w-44"
           />
-
-          <form
-            onSubmit={search}
-            className="flex w-full max-w-md gap-2 rounded-xl border border-slate-700 bg-slate-900 p-1.5 lg:w-72 lg:justify-self-end"
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
           >
-            <label htmlFor="tag" className="sr-only">
-              Player tag
-            </label>
-            <input
-              id="tag"
-              ref={tagInputRef}
-              defaultValue={DEFAULT_TAG}
-              placeholder="#ABC123"
-              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-slate-500 sm:w-44"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
-            >
-              {loading ? "Searching…" : "Search"}
-            </button>
-          </form>
-        </header>
+            {loading ? "Searching…" : "Search"}
+          </button>
+        </form>
+      </header>
 
         {error && (
           <p

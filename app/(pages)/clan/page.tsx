@@ -79,7 +79,13 @@ export default function ClanPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-6 text-slate-100 sm:px-6 sm:py-10">
+    <main
+      className="min-h-screen bg-slate-950 bg-cover bg-center bg-fixed px-4 py-6 text-slate-100 sm:px-6 sm:py-10"
+      style={{
+        backgroundImage:
+          "linear-gradient(rgba(2, 6, 23, 0.1), rgba(2, 6, 23, 0.96)), url('/images/backgrounds/coc-bg.jpeg')",
+      }}
+    >
       <div className="mx-auto max-w-7xl">
         <header className="mb-6 flex flex-col items-center gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
           <h1 className="text-center text-xl font-black tracking-tight text-white sm:text-2xl lg:justify-self-start lg:text-left">
