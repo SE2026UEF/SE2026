@@ -3,25 +3,39 @@ import Link from "next/link";
 type Props = {
   activeView: "player" | "clan";
   clanTag?: string | null;
+  playerTag?: string | null;
   onClanUnavailable?: () => void;
 };
 
-const views = [
-  { id: "player", href: "/player", label: "Player" },
-  { id: "clan", href: "/clan", label: "Clan" },
-] as const;
+export const LAST_PLAYER_TAG_STORAGE_KEY = "lastPlayerTag";
 
 export default function ViewSwitcher({
   activeView,
   clanTag,
+  playerTag,
   onClanUnavailable,
 }: Props) {
+  const storedPlayerTag =
+    typeof window === "undefined"
+      ? null
+      : window.localStorage.getItem(LAST_PLAYER_TAG_STORAGE_KEY);
+  const rememberedPlayerTag = playerTag ?? storedPlayerTag;
+
   return (
     <nav
       aria-label="Choose player or clan"
       className="flex w-full max-w-xs rounded-xl border border-slate-700 bg-slate-900 p-1 lg:w-auto lg:justify-self-center"
     >
-      {views.map((view) => (
+      {([
+        {
+          id: "player",
+          href: rememberedPlayerTag
+            ? `/player?tag=${encodeURIComponent(rememberedPlayerTag)}`
+            : "/player",
+          label: "Player",
+        },
+        { id: "clan", href: "/clan", label: "Clan" },
+      ] as const).map((view) => (
         <Link
           key={view.id}
           href={
