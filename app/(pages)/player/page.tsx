@@ -6,7 +6,7 @@ import CategoryHoverCards from "./components/CategoryHoverCards";
 import PlayerAchievements from "./components/PlayerAchievements";
 import PlayerHistory from "./components/PlayerHistory";
 import PlayerProfileCard from "./components/PlayerProfileCard";
-import ViewSwitcher from "../ViewSwitcher";
+import ViewSwitcher, { LAST_PLAYER_TAG_STORAGE_KEY } from "../ViewSwitcher";
 import type {
   HeistPoint,
   LeagueHistory,
@@ -49,6 +49,20 @@ export default function Home() {
         setError(data.error ?? "Search failed");
         return;
       }
+
+      const rememberedTag =
+        typeof data.tag === "string" && data.tag
+          ? data.tag
+          : `#${cleaned}`;
+      window.localStorage.setItem(
+        LAST_PLAYER_TAG_STORAGE_KEY,
+        rememberedTag,
+      );
+      window.history.replaceState(
+        null,
+        "",
+        `/player?tag=${encodeURIComponent(rememberedTag)}`,
+      );
       setVillage(data);
 
       const [xpRes, heistRes, warStarsRes, leagueRes] = await Promise.all([
@@ -93,11 +107,14 @@ export default function Home() {
     didAutoFetch.current = true;
 
     const requestedTag = new URLSearchParams(window.location.search).get("tag");
-    const initialTag = requestedTag || DEFAULT_TAG;
-    if (requestedTag && tagInputRef.current) {
-      tagInputRef.current.value = requestedTag.startsWith("#")
-        ? requestedTag
-        : `#${requestedTag}`;
+    const storedTag = window.localStorage.getItem(
+      LAST_PLAYER_TAG_STORAGE_KEY,
+    );
+    const initialTag = requestedTag || storedTag || DEFAULT_TAG;
+    if (tagInputRef.current) {
+      tagInputRef.current.value = initialTag.startsWith("#")
+        ? initialTag
+        : `#${initialTag}`;
     }
     void fetchVillage(initialTag);
   }, []);
@@ -118,6 +135,7 @@ export default function Home() {
           <ViewSwitcher
             activeView="player"
             clanTag={village ? village.clan?.tag ?? null : undefined}
+            playerTag={village?.tag}
             onClanUnavailable={() =>
               setClanNotice("This player is not in a clan.")
             }
