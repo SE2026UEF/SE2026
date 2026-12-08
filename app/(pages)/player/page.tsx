@@ -132,118 +132,134 @@ export default function Home() {
           "linear-gradient(rgba(2, 6, 23, 0.25), rgba(2, 6, 23, 0.75)), url('/images/backgrounds/2coc-bg.jpeg')",
       }}
     >
-      <div className="mx-auto max-w-7xl">        <header className="mb-6 flex flex-col items-center gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
-        <h1 className="text-center text-xl font-black tracking-tight text-white sm:text-2xl lg:justify-self-start lg:text-left">
-          Clash of Clans <span className="text-amber-500">Tracker</span>
-        </h1>
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-6 flex flex-col items-center gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
+          <h1 className="text-center text-xl font-black tracking-tight text-white sm:text-2xl lg:justify-self-start lg:text-left">
+            Clash of Clans <span className="text-amber-500">Tracker</span>
+          </h1>
 
-        <ViewSwitcher
-          activeView="player"
-          clanTag={village ? village.clan?.tag ?? null : undefined}
-          playerTag={village?.tag}
-          onClanUnavailable={() =>
-            setClanNotice("This player is not in a clan.")
-          }
-        />
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
-        >
-          {loading ? "Searching…" : "Search"}
-        </button>
-      </form>
-      </header>
+          <ViewSwitcher
+            activeView="player"
+            clanTag={village ? village.clan?.tag ?? null : undefined}
+            playerTag={village?.tag}
+            onClanUnavailable={() =>
+              setClanNotice("This player is not in a clan.")
+            }
+          />
 
-      {error && (
-        <p
-          role="alert"
-          className="mb-5 rounded-xl border border-rose-400/30 bg-rose-950/60 px-4 py-3 text-sm text-rose-200"
-        >
-          {error}
-        </p>
-      )}
+          <form
+            onSubmit={search}
+            className="flex w-full max-w-md gap-2 rounded-xl border border-slate-700 bg-slate-900 p-1.5 lg:w-72 lg:justify-self-end"
+          >
+            <label htmlFor="tag" className="sr-only">
+              Player tag
+            </label>
+            <input
+              id="tag"
+              ref={tagInputRef}
+              defaultValue={DEFAULT_TAG}
+              placeholder="#ABC123"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-slate-500 sm:w-44"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
+            >
+              {loading ? "Searching…" : "Search"}
+            </button>
+          </form>
+        </header>
 
-      {clanNotice && (
-        <p
-          role="alert"
-          className="mb-5 rounded-xl border border-amber-400/30 bg-amber-950/60 px-4 py-3 text-sm text-amber-200"
-        >
-          {clanNotice}
-        </p>
-      )}
+        {error && (
+          <p
+            role="alert"
+            className="mb-5 rounded-xl border border-rose-400/30 bg-rose-950/60 px-4 py-3 text-sm text-rose-200"
+          >
+            {error}
+          </p>
+        )}
 
-      {loading && !village && (
-        <p className="py-12 text-center text-sm text-slate-400">
-          Searching player information…
-        </p>
-      )}
+        {clanNotice && (
+          <p
+            role="alert"
+            className="mb-5 rounded-xl border border-amber-400/30 bg-amber-950/60 px-4 py-3 text-sm text-amber-200"
+          >
+            {clanNotice}
+          </p>
+        )}
 
-      {village && (
-        <>
-          <PlayerProfileCard village={village} />
+        {loading && !village && (
+          <p className="py-12 text-center text-sm text-slate-400">
+            Searching player information…
+          </p>
+        )}
 
-          <CategoryHoverCards
-            townHallLevel={village.townHallLevel}
-            categories={[
-              {
-                id: "heroes",
-                label: "Heroes",
-                barColorClass: "bg-amber-500",
-                textColorClass: "text-amber-400",
-                items: village.heroes.map((h) => ({
-                  name: h.name,
-                  level: h.level,
-                  maxLevel: h.maxLevel,
-                  imageUrl: getUnitImageUrl(h.name, "heroes"),
-                  equipment: h.equipment,
-                })),
-              },
-              {
-                id: "troops",
-                label: "Troops",
-                barColorClass: "bg-sky-500",
-                textColorClass: "text-sky-400",
-                items: village.troops
-                  .filter((t) => !isSuperTroopName(t.name))
-                  .map((t) => ({
-                    ...t,
-                    imageUrl: getUnitImageUrl(t.name, "troops"),
+        {village && (
+          <>
+            <PlayerProfileCard village={village} />
+
+            <CategoryHoverCards
+              townHallLevel={village.townHallLevel}
+              categories={[
+                {
+                  id: "heroes",
+                  label: "Heroes",
+                  barColorClass: "bg-amber-500",
+                  textColorClass: "text-amber-400",
+                  items: village.heroes.map((h) => ({
+                    name: h.name,
+                    level: h.level,
+                    maxLevel: h.maxLevel,
+                    imageUrl: getUnitImageUrl(h.name, "heroes"),
+                    equipment: h.equipment,
                   })),
-              },
-              {
-                id: "spells",
-                label: "Spells",
-                barColorClass: "bg-purple-500",
-                textColorClass: "text-purple-400",
-                items: village.spells.map((s) => ({
-                  ...s,
-                  imageUrl: getUnitImageUrl(s.name, "spells"),
-                })),
-              },
-              {
-                id: "equipment",
-                label: "Equipment",
-                barColorClass: "bg-emerald-500",
-                textColorClass: "text-emerald-400",
-                items: village.heroEquipment.map((e) => ({
-                  ...e,
-                  imageUrl: getUnitImageUrl(e.name, "equipment"),
-                })),
-              },
-            ]}
-          />
-          <PlayerHistory
-            xpHistory={xpHistory}
-            heistHistory={heistHistory}
-            warStarsHistory={warStarsHistory}
-            leagueHistory={leagueHistory}
-            historyError={historyError}
-          />
-          <PlayerAchievements achievements={village.achievements} />
-        </>
-      )}
-    </div>
-    </main >
+                },
+                {
+                  id: "troops",
+                  label: "Troops",
+                  barColorClass: "bg-sky-500",
+                  textColorClass: "text-sky-400",
+                  items: village.troops
+                    .filter((t) => !isSuperTroopName(t.name))
+                    .map((t) => ({
+                      ...t,
+                      imageUrl: getUnitImageUrl(t.name, "troops"),
+                    })),
+                },
+                {
+                  id: "spells",
+                  label: "Spells",
+                  barColorClass: "bg-purple-500",
+                  textColorClass: "text-purple-400",
+                  items: village.spells.map((s) => ({
+                    ...s,
+                    imageUrl: getUnitImageUrl(s.name, "spells"),
+                  })),
+                },
+                {
+                  id: "equipment",
+                  label: "Equipment",
+                  barColorClass: "bg-emerald-500",
+                  textColorClass: "text-emerald-400",
+                  items: village.heroEquipment.map((e) => ({
+                    ...e,
+                    imageUrl: getUnitImageUrl(e.name, "equipment"),
+                  })),
+                },
+              ]}
+            />
+            <PlayerHistory
+              xpHistory={xpHistory}
+              heistHistory={heistHistory}
+              warStarsHistory={warStarsHistory}
+              leagueHistory={leagueHistory}
+              historyError={historyError}
+            />
+            <PlayerAchievements achievements={village.achievements} />
+          </>
+        )}
+      </div>
+    </main>
   );
 }
