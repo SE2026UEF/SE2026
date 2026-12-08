@@ -6,7 +6,7 @@ import CategoryHoverCards from "./components/CategoryHoverCards";
 import PlayerAchievements from "./components/PlayerAchievements";
 import PlayerHistory from "./components/PlayerHistory";
 import PlayerProfileCard from "./components/PlayerProfileCard";
-import ViewSwitcher from "../ViewSwitcher";
+import ViewSwitcher, { LAST_PLAYER_TAG_STORAGE_KEY } from "../ViewSwitcher";
 import type {
   HeistPoint,
   LeagueHistory,
@@ -49,6 +49,20 @@ export default function Home() {
         setError(data.error ?? "Search failed");
         return;
       }
+
+      const rememberedTag =
+        typeof data.tag === "string" && data.tag
+          ? data.tag
+          : `#${cleaned}`;
+      window.localStorage.setItem(
+        LAST_PLAYER_TAG_STORAGE_KEY,
+        rememberedTag,
+      );
+      window.history.replaceState(
+        null,
+        "",
+        `/player?tag=${encodeURIComponent(rememberedTag)}`,
+      );
       setVillage(data);
 
       const [xpRes, heistRes, warStarsRes, leagueRes] = await Promise.all([
@@ -93,11 +107,14 @@ export default function Home() {
     didAutoFetch.current = true;
 
     const requestedTag = new URLSearchParams(window.location.search).get("tag");
-    const initialTag = requestedTag || DEFAULT_TAG;
-    if (requestedTag && tagInputRef.current) {
-      tagInputRef.current.value = requestedTag.startsWith("#")
-        ? requestedTag
-        : `#${requestedTag}`;
+    const storedTag = window.localStorage.getItem(
+      LAST_PLAYER_TAG_STORAGE_KEY,
+    );
+    const initialTag = requestedTag || storedTag || DEFAULT_TAG;
+    if (tagInputRef.current) {
+      tagInputRef.current.value = initialTag.startsWith("#")
+        ? initialTag
+        : `#${initialTag}`;
     }
     void fetchVillage(initialTag);
   }, []);
@@ -123,124 +140,110 @@ export default function Home() {
         <ViewSwitcher
           activeView="player"
           clanTag={village ? village.clan?.tag ?? null : undefined}
+          playerTag={village?.tag}
           onClanUnavailable={() =>
             setClanNotice("This player is not in a clan.")
           }
         />
-
-        <form
-          onSubmit={search}
-          className="flex w-full max-w-md gap-2 rounded-xl border border-slate-700 bg-slate-900 p-1.5 lg:w-72 lg:justify-self-end"
+        <button
+          type="submit"
+          disabled={loading}
+          className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
         >
-          <label htmlFor="tag" className="sr-only">
-            Player tag
-          </label>
-          <input
-            id="tag"
-            ref={tagInputRef}
-            defaultValue={DEFAULT_TAG}
-            placeholder="#ABC123"
-            className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-slate-500 sm:w-44"
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
-          >
-            {loading ? "Searching…" : "Search"}
-          </button>
-        </form>
+          {loading ? "Searching…" : "Search"}
+        </button>
+      </form>
       </header>
 
-        {error && (
-          <p
-            role="alert"
-            className="mb-5 rounded-xl border border-rose-400/30 bg-rose-950/60 px-4 py-3 text-sm text-rose-200"
-          >
-            {error}
-          </p>
-        )}
+      {error && (
+        <p
+          role="alert"
+          className="mb-5 rounded-xl border border-rose-400/30 bg-rose-950/60 px-4 py-3 text-sm text-rose-200"
+        >
+          {error}
+        </p>
+      )}
 
-        {clanNotice && (
-          <p
-            role="alert"
-            className="mb-5 rounded-xl border border-amber-400/30 bg-amber-950/60 px-4 py-3 text-sm text-amber-200"
-          >
-            {clanNotice}
-          </p>
-        )}
+      {clanNotice && (
+        <p
+          role="alert"
+          className="mb-5 rounded-xl border border-amber-400/30 bg-amber-950/60 px-4 py-3 text-sm text-amber-200"
+        >
+          {clanNotice}
+        </p>
+      )}
 
-        {loading && !village && (
-          <p className="py-12 text-center text-sm text-slate-400">
-            Searching player information…
-          </p>
-        )}
+      {loading && !village && (
+        <p className="py-12 text-center text-sm text-slate-400">
+          Searching player information…
+        </p>
+      )}
 
-        {village && (
-          <>
-            <PlayerProfileCard village={village} />
+      {village && (
+        <>
+          <PlayerProfileCard village={village} />
 
-            <CategoryHoverCards
-              townHallLevel={village.townHallLevel}
-              categories={[
-                {
-                  id: "heroes",
-                  label: "Heroes",
-                  barColorClass: "bg-amber-500",
-                  textColorClass: "text-amber-400",
-                  items: village.heroes.map((h) => ({
-                    name: h.name,
-                    level: h.level,
-                    maxLevel: h.maxLevel,
-                    imageUrl: getUnitImageUrl(h.name, "heroes"),
-                    equipment: h.equipment,
+          <CategoryHoverCards
+            townHallLevel={village.townHallLevel}
+            categories={[
+              {
+                id: "heroes",
+                label: "Heroes",
+                barColorClass: "bg-amber-500",
+                textColorClass: "text-amber-400",
+                items: village.heroes.map((h) => ({
+                  name: h.name,
+                  level: h.level,
+                  maxLevel: h.maxLevel,
+                  imageUrl: getUnitImageUrl(h.name, "heroes"),
+                  equipment: h.equipment,
+                })),
+              },
+              {
+                id: "troops",
+                label: "Troops",
+                barColorClass: "bg-sky-500",
+                textColorClass: "text-sky-400",
+                items: village.troops
+                  .filter((t) => !isSuperTroopName(t.name))
+                  .map((t) => ({
+                    ...t,
+                    imageUrl: getUnitImageUrl(t.name, "troops"),
                   })),
-                },
-                {
-                  id: "troops",
-                  label: "Troops",
-                  barColorClass: "bg-sky-500",
-                  textColorClass: "text-sky-400",
-                  items: village.troops
-                    .filter((t) => !isSuperTroopName(t.name))
-                    .map((t) => ({
-                      ...t,
-                      imageUrl: getUnitImageUrl(t.name, "troops"),
-                    })),
-                },
-                {
-                  id: "spells",
-                  label: "Spells",
-                  barColorClass: "bg-purple-500",
-                  textColorClass: "text-purple-400",
-                  items: village.spells.map((s) => ({
-                    ...s,
-                    imageUrl: getUnitImageUrl(s.name, "spells"),
-                  })),
-                },
-                {
-                  id: "equipment",
-                  label: "Equipment",
-                  barColorClass: "bg-emerald-500",
-                  textColorClass: "text-emerald-400",
-                  items: village.heroEquipment.map((e) => ({
-                    ...e,
-                    imageUrl: getUnitImageUrl(e.name, "equipment"),
-                  })),
-                },
-              ]}
-            />
-            <PlayerHistory
-              xpHistory={xpHistory}
-              heistHistory={heistHistory}
-              warStarsHistory={warStarsHistory}
-              leagueHistory={leagueHistory}
-              historyError={historyError}
-            />
-            <PlayerAchievements achievements={village.achievements} />
-          </>
-        )}
-      </div>
-    </main>
+              },
+              {
+                id: "spells",
+                label: "Spells",
+                barColorClass: "bg-purple-500",
+                textColorClass: "text-purple-400",
+                items: village.spells.map((s) => ({
+                  ...s,
+                  imageUrl: getUnitImageUrl(s.name, "spells"),
+                })),
+              },
+              {
+                id: "equipment",
+                label: "Equipment",
+                barColorClass: "bg-emerald-500",
+                textColorClass: "text-emerald-400",
+                items: village.heroEquipment.map((e) => ({
+                  ...e,
+                  imageUrl: getUnitImageUrl(e.name, "equipment"),
+                })),
+              },
+            ]}
+          />
+          <PlayerHistory
+            xpHistory={xpHistory}
+            heistHistory={heistHistory}
+            warStarsHistory={warStarsHistory}
+            leagueHistory={leagueHistory}
+            historyError={historyError}
+          />
+          <PlayerAchievements achievements={village.achievements} />
+        </>
+      )}
+    </div>
+    </main >
   );
 }
