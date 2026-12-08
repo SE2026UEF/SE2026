@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 
 type Props = {
   activeView: "player" | "clan";
@@ -9,16 +10,31 @@ type Props = {
 
 export const LAST_PLAYER_TAG_STORAGE_KEY = "lastPlayerTag";
 
+function subscribeToPlayerTag(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
+function getStoredPlayerTag() {
+  return window.localStorage.getItem(LAST_PLAYER_TAG_STORAGE_KEY);
+}
+
+function getServerPlayerTag() {
+  return null;
+}
+
 export default function ViewSwitcher({
   activeView,
   clanTag,
   playerTag,
   onClanUnavailable,
 }: Props) {
-  const storedPlayerTag =
-    typeof window === "undefined"
-      ? null
-      : window.localStorage.getItem(LAST_PLAYER_TAG_STORAGE_KEY);
+  const storedPlayerTag = useSyncExternalStore(
+    subscribeToPlayerTag,
+    getStoredPlayerTag,
+    getServerPlayerTag,
+  );
+
   const rememberedPlayerTag = playerTag ?? storedPlayerTag;
 
   return (
